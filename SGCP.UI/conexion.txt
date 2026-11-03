@@ -1,0 +1,1 @@
+Server=.\SQLEXPRESS;Database=SGCP;Trusted_Connection=True;TrustServerCertificate=True;

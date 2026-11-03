@@ -1,0 +1,51 @@
+SGCP - Sistema de Gestión Comercial para Perfumería
+====================================================
+
+REQUISITOS
+- Visual Studio 2022 con la carga de trabajo "Desarrollo de escritorio de .NET" (.NET 8).
+- SQL Server Express (o Developer) y SQL Server Management Studio.
+
+CÓMO EJECUTARLO
+1. Abrir SGCP.sln con Visual Studio.
+2. Revisar el archivo SGCP.UI\conexion.txt. Por defecto apunta a:
+       Server=.\SQLEXPRESS;Database=SGCP;Trusted_Connection=True;TrustServerCertificate=True;
+   Si en SQL Server Management Studio te conectás con otro nombre de servidor
+   (por ejemplo "localhost" o "NOMBRE-PC\SQLEXPRESS"), reemplazá lo que va después de Server=.
+3. Dejar SGCP.UI como proyecto de inicio (clic derecho > Establecer como proyecto de inicio).
+4. Presionar F5. La primera vez Visual Studio descarga los paquetes NuGet
+   (Entity Framework Core y ClosedXML) y el programa crea la base SGCP con datos de ejemplo.
+5. En SQL Server Management Studio se puede ver la base "SGCP" con todas las tablas T_...
+
+El ejecutable queda en SGCP.UI\bin\Debug\net8.0-windows\SGCP.exe
+
+USUARIOS DE PRUEBA
+- Administrador:  admin / admin123
+- Comprador:      jperez / 1234   (también se puede usar juan.perez@mail.com)
+- Comprador:      mlopez / 1234
+También se puede crear un comprador nuevo desde "Registrate" en el login.
+
+Para volver a empezar con los datos de ejemplo, borrar la base SGCP desde Management Studio
+y ejecutar el programa de nuevo.
+
+ESTRUCTURA (arquitectura en capas)
+- SGCP.BE   Entidades del negocio (Producto, OrdenCompra, RecepcionMercaderia, Venta, Pago, etc.)
+- SGCP.DAL  Acceso a datos: SGCPDbContext (Entity Framework Core) y los repositorios
+- SGCP.BLL  Lógica de negocio: controladores, sesión, reportes y exportación
+- SGCP.UI   Pantallas Windows Forms
+
+PATRONES DE DISEÑO
+- Singleton:  SGCP.BLL\Seguridad\SesionActual_BLL.cs
+- Factory:    SGCP.BLL\MovimientoStockFactory_BLL.cs, Reportes\ReportGeneratorFactory.cs, Exportacion\ReportExporterFactory.cs
+- Strategy:   SGCP.BLL\Reportes\IReportGenerator.cs (un generador por reporte)
+              SGCP.BLL\Exportacion\IReportExporter.cs (PDF y Excel)
+- Repository: SGCP.DAL\Repositorios
+- MVC:        formularios (vista), controladores Ctrl..._BLL (controlador) y entidades BE (modelo)
+
+CASOS DE USO CORE
+- CU11 Registrar recepción de mercadería (Franco): SGCP.BLL\Controladores\CtrlRecepcion_BLL.cs
+  y SGCP.UI\Administrador\FrmRecepcion_UI.cs
+- RF14 Registrar pago de una compra (Máximo): SGCP.BLL\Controladores\CtrlCompra_BLL.cs
+  y SGCP.UI\Comprador\FrmRegistrarPago_UI.cs
+
+EXPORTAR A PDF
+Usa la impresora "Microsoft Print to PDF" que viene instalada en Windows 10 y 11.
