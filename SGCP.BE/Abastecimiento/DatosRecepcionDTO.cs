@@ -11,7 +11,7 @@ namespace SGCP.BE
 
     public class CantidadRecibidaDTO
     {
-        public ItemOrdenCompra Item { get; set; }
+        public ItemOrdenCompra_BE Item { get; set; }
         public int Cantidad { get; set; }
     }
 }

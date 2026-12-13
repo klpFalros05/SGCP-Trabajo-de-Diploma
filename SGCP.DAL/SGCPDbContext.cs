@@ -1,3 +1,4 @@
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using SGCP.BE;
 
@@ -5,36 +6,57 @@ namespace SGCP.DAL
 {
     public class SGCPDbContext : DbContext
     {
-        public DbSet<EstadoUsuario> EstadosUsuario { get; set; }
-        public DbSet<Usuario> Usuarios { get; set; }
-        public DbSet<Grupo> Grupos { get; set; }
-        public DbSet<Accion> Acciones { get; set; }
-        public DbSet<Categoria> Categorias { get; set; }
-        public DbSet<EstadoProducto> EstadosProducto { get; set; }
-        public DbSet<Producto> Productos { get; set; }
-        public DbSet<Stock> Stocks { get; set; }
-        public DbSet<MovimientoStock> MovimientosStock { get; set; }
-        public DbSet<EstadoVenta> EstadosVenta { get; set; }
-        public DbSet<EstadoPago> EstadosPago { get; set; }
-        public DbSet<Venta> Ventas { get; set; }
-        public DbSet<DetalleVenta> DetallesVenta { get; set; }
-        public DbSet<Cliente> Clientes { get; set; }
-        public DbSet<MedioPago> MediosPago { get; set; }
-        public DbSet<Pago> Pagos { get; set; }
-        public DbSet<CuentaCorriente> CuentasCorrientes { get; set; }
-        public DbSet<MovimientoCuenta> MovimientosCuenta { get; set; }
-        public DbSet<Carrito> Carritos { get; set; }
-        public DbSet<ItemCarrito> ItemsCarrito { get; set; }
-        public DbSet<Proveedor> Proveedores { get; set; }
-        public DbSet<EstadoOrdenCompra> EstadosOrdenCompra { get; set; }
-        public DbSet<OrdenCompra> OrdenesCompra { get; set; }
-        public DbSet<ItemOrdenCompra> ItemsOrdenCompra { get; set; }
-        public DbSet<RecepcionMercaderia> Recepciones { get; set; }
-        public DbSet<DetalleRecepcion> DetallesRecepcion { get; set; }
+        public DbSet<EstadoUsuario_BE> EstadosUsuario { get; set; }
+        public DbSet<Usuario_BE> Usuarios { get; set; }
+        public DbSet<Grupo_BE> Grupos { get; set; }
+        public DbSet<Accion_BE> Acciones { get; set; }
+        public DbSet<Categoria_BE> Categorias { get; set; }
+        public DbSet<EstadoProducto_BE> EstadosProducto { get; set; }
+        public DbSet<Producto_BE> Productos { get; set; }
+        public DbSet<Stock_BE> Stocks { get; set; }
+        public DbSet<MovimientoStock_BE> MovimientosStock { get; set; }
+        public DbSet<EstadoVenta_BE> EstadosVenta { get; set; }
+        public DbSet<EstadoPago_BE> EstadosPago { get; set; }
+        public DbSet<Venta_BE> Ventas { get; set; }
+        public DbSet<DetalleVenta_BE> DetallesVenta { get; set; }
+        public DbSet<Cliente_BE> Clientes { get; set; }
+        public DbSet<MedioPago_BE> MediosPago { get; set; }
+        public DbSet<Pago_BE> Pagos { get; set; }
+        public DbSet<CuentaCorriente_BE> CuentasCorrientes { get; set; }
+        public DbSet<MovimientoCuenta_BE> MovimientosCuenta { get; set; }
+        public DbSet<Carrito_BE> Carritos { get; set; }
+        public DbSet<ItemCarrito_BE> ItemsCarrito { get; set; }
+        public DbSet<Proveedor_BE> Proveedores { get; set; }
+        public DbSet<EstadoOrdenCompra_BE> EstadosOrdenCompra { get; set; }
+        public DbSet<OrdenCompra_BE> OrdenesCompra { get; set; }
+        public DbSet<ItemOrdenCompra_BE> ItemsOrdenCompra { get; set; }
+        public DbSet<RecepcionMercaderia_BE> Recepciones { get; set; }
+        public DbSet<DetalleRecepcion_BE> DetallesRecepcion { get; set; }
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
             optionsBuilder.UseSqlServer(Conexion_DAL.ObtenerCadena());
+        }
+
+        public override int SaveChanges()
+        {
+            AplicarContextoAuditoria();
+            return base.SaveChanges();
+        }
+
+        // Carga el usuario conectado en la conexión para que los triggers de auditoría sepan quién hizo el cambio
+        private void AplicarContextoAuditoria()
+        {
+            if (ContextoAuditoria_DAL.NombreUsuario == null)
+                return;
+            object idUsuario = DBNull.Value;
+            if (ContextoAuditoria_DAL.UsuarioId.HasValue)
+                idUsuario = ContextoAuditoria_DAL.UsuarioId.Value;
+            Database.OpenConnection();
+            Database.ExecuteSqlRaw("EXEC sp_set_session_context @key = N'USU_ID', @value = @id",
+                new SqlParameter("@id", idUsuario));
+            Database.ExecuteSqlRaw("EXEC sp_set_session_context @key = N'USU_NOMBRE', @value = @nombre",
+                new SqlParameter("@nombre", ContextoAuditoria_DAL.NombreUsuario));
         }
 
         protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
@@ -57,7 +79,7 @@ namespace SGCP.DAL
 
         private void MapearSeguridad(ModelBuilder mb)
         {
-            mb.Entity<EstadoUsuario>(e =>
+            mb.Entity<EstadoUsuario_BE>(e =>
             {
                 e.ToTable("T_ESTADO_USUARIO");
                 e.HasKey(x => x.Id);
@@ -65,7 +87,7 @@ namespace SGCP.DAL
                 e.Property(x => x.Nombre).HasColumnName("EUS_NOMBRE").HasMaxLength(50).IsRequired();
             });
 
-            mb.Entity<Accion>(e =>
+            mb.Entity<Accion_BE>(e =>
             {
                 e.ToTable("T_ACCION");
                 e.HasKey(x => x.Id);
@@ -76,7 +98,7 @@ namespace SGCP.DAL
                 e.HasIndex(x => x.Codigo).IsUnique();
             });
 
-            mb.Entity<Grupo>(e =>
+            mb.Entity<Grupo_BE>(e =>
             {
                 e.ToTable("T_GRUPO");
                 e.HasKey(x => x.Id);
@@ -84,10 +106,19 @@ namespace SGCP.DAL
                 e.Property(x => x.Nombre).HasColumnName("GRU_NOMBRE").HasMaxLength(100).IsRequired();
                 e.Property(x => x.Descripcion).HasColumnName("GRU_DESCRIPCION").HasMaxLength(255);
                 e.HasIndex(x => x.Nombre).IsUnique();
+                e.HasMany(x => x.Subgrupos).WithMany().UsingEntity<Dictionary<string, object>>(
+                    "T_GRUPO_GRUPO",
+                    r => r.HasOne<Grupo_BE>().WithMany().HasForeignKey("GRU_ID_HIJO"),
+                    l => l.HasOne<Grupo_BE>().WithMany().HasForeignKey("GRU_ID_PADRE"),
+                    j =>
+                    {
+                        j.ToTable("T_GRUPO_GRUPO", t => t.HasCheckConstraint("CK_GRUPO_GRUPO", "GRU_ID_PADRE <> GRU_ID_HIJO"));
+                        j.HasKey("GRU_ID_PADRE", "GRU_ID_HIJO");
+                    });
                 e.HasMany(x => x.Acciones).WithMany().UsingEntity<Dictionary<string, object>>(
                     "T_GRUPO_ACCION",
-                    r => r.HasOne<Accion>().WithMany().HasForeignKey("ACC_ID"),
-                    l => l.HasOne<Grupo>().WithMany().HasForeignKey("GRU_ID"),
+                    r => r.HasOne<Accion_BE>().WithMany().HasForeignKey("ACC_ID"),
+                    l => l.HasOne<Grupo_BE>().WithMany().HasForeignKey("GRU_ID"),
                     j =>
                     {
                         j.ToTable("T_GRUPO_ACCION");
@@ -95,7 +126,7 @@ namespace SGCP.DAL
                     });
             });
 
-            mb.Entity<Usuario>(e =>
+            mb.Entity<Usuario_BE>(e =>
             {
                 e.ToTable("T_USUARIO");
                 e.HasKey(x => x.Id);
@@ -103,13 +134,16 @@ namespace SGCP.DAL
                 e.Property(x => x.NombreUsuario).HasColumnName("USU_NOMBRE_USUARIO").HasMaxLength(100).IsRequired();
                 e.Property(x => x.Correo).HasColumnName("USU_CORREO").HasMaxLength(100).IsRequired();
                 e.Property(x => x.PasswordHash).HasColumnName("USU_PASSWORD_HASH").HasMaxLength(255).IsRequired();
+                e.Property(x => x.IntentosFallidos).HasColumnName("USU_INTENTOS_FALLIDOS");
+                e.Property(x => x.DebeCambiarClave).HasColumnName("USU_DEBE_CAMBIAR_CLAVE");
+                e.Property(x => x.FechaAlta).HasColumnName("USU_FECHA_ALTA");
                 e.HasIndex(x => x.NombreUsuario).IsUnique();
                 e.HasIndex(x => x.Correo).IsUnique();
                 e.HasOne(x => x.EstadoUsuario).WithMany().HasForeignKey("EUS_ID").IsRequired();
                 e.HasMany(x => x.Grupos).WithMany().UsingEntity<Dictionary<string, object>>(
                     "T_USUARIO_GRUPO",
-                    r => r.HasOne<Grupo>().WithMany().HasForeignKey("GRU_ID"),
-                    l => l.HasOne<Usuario>().WithMany().HasForeignKey("USU_ID"),
+                    r => r.HasOne<Grupo_BE>().WithMany().HasForeignKey("GRU_ID"),
+                    l => l.HasOne<Usuario_BE>().WithMany().HasForeignKey("USU_ID"),
                     j =>
                     {
                         j.ToTable("T_USUARIO_GRUPO");
@@ -120,7 +154,7 @@ namespace SGCP.DAL
 
         private void MapearInventario(ModelBuilder mb)
         {
-            mb.Entity<Categoria>(e =>
+            mb.Entity<Categoria_BE>(e =>
             {
                 e.ToTable("T_CATEGORIA");
                 e.HasKey(x => x.Id);
@@ -131,7 +165,7 @@ namespace SGCP.DAL
                 e.HasIndex(x => x.Codigo).IsUnique();
             });
 
-            mb.Entity<EstadoProducto>(e =>
+            mb.Entity<EstadoProducto_BE>(e =>
             {
                 e.ToTable("T_ESTADO_PRODUCTO");
                 e.HasKey(x => x.Id);
@@ -140,9 +174,9 @@ namespace SGCP.DAL
                 e.Property(x => x.Nombre).HasColumnName("EPR_NOMBRE").HasMaxLength(50).IsRequired();
             });
 
-            mb.Entity<Producto>(e =>
+            mb.Entity<Producto_BE>(e =>
             {
-                e.ToTable("T_PRODUCTO");
+                e.ToTable("T_PRODUCTO", t => t.HasTrigger("TR_PRODUCTO_AUDITORIA"));
                 e.HasKey(x => x.Id);
                 e.Property(x => x.Id).HasColumnName("PRO_ID");
                 e.Property(x => x.Codigo).HasColumnName("PRO_CODIGO").HasMaxLength(30).IsRequired();
@@ -153,10 +187,10 @@ namespace SGCP.DAL
                 e.HasIndex(x => x.Codigo).IsUnique();
                 e.HasOne(x => x.Categoria).WithMany().HasForeignKey("CAT_ID").IsRequired();
                 e.HasOne(x => x.EstadoProducto).WithMany().HasForeignKey("EPR_ID").IsRequired();
-                e.HasOne(x => x.Stock).WithOne(s => s.Producto).HasForeignKey<Stock>("PRO_ID").IsRequired();
+                e.HasOne(x => x.Stock).WithOne(s => s.Producto).HasForeignKey<Stock_BE>("PRO_ID").IsRequired();
             });
 
-            mb.Entity<Stock>(e =>
+            mb.Entity<Stock_BE>(e =>
             {
                 e.ToTable("T_STOCK");
                 e.HasKey(x => x.Id);
@@ -165,7 +199,7 @@ namespace SGCP.DAL
                 e.Property(x => x.StockMinimo).HasColumnName("STO_STOCK_MINIMO");
             });
 
-            mb.Entity<MovimientoStock>(e =>
+            mb.Entity<MovimientoStock_BE>(e =>
             {
                 e.ToTable("T_MOVIMIENTO_STOCK");
                 e.HasKey(x => x.Id);
@@ -175,14 +209,14 @@ namespace SGCP.DAL
                 e.Property(x => x.Cantidad).HasColumnName("MOV_CANTIDAD");
                 e.Property(x => x.StockResultante).HasColumnName("MOV_STOCK_RESULTANTE");
                 e.HasOne(x => x.Producto).WithMany().HasForeignKey("PRO_ID").IsRequired();
-                e.HasOne(x => x.DetalleRecepcion).WithOne().HasForeignKey<MovimientoStock>("DRE_ID").IsRequired(false);
-                e.HasOne(x => x.DetalleVenta).WithOne().HasForeignKey<MovimientoStock>("DEV_ID").IsRequired(false);
+                e.HasOne(x => x.DetalleRecepcion).WithOne().HasForeignKey<MovimientoStock_BE>("DRE_ID").IsRequired(false);
+                e.HasOne(x => x.DetalleVenta).WithOne().HasForeignKey<MovimientoStock_BE>("DEV_ID").IsRequired(false);
             });
         }
 
         private void MapearVentas(ModelBuilder mb)
         {
-            mb.Entity<EstadoVenta>(e =>
+            mb.Entity<EstadoVenta_BE>(e =>
             {
                 e.ToTable("T_ESTADO_VENTA");
                 e.HasKey(x => x.Id);
@@ -191,7 +225,7 @@ namespace SGCP.DAL
                 e.Property(x => x.Nombre).HasColumnName("EVE_NOMBRE").HasMaxLength(50).IsRequired();
             });
 
-            mb.Entity<EstadoPago>(e =>
+            mb.Entity<EstadoPago_BE>(e =>
             {
                 e.ToTable("T_ESTADO_PAGO");
                 e.HasKey(x => x.Id);
@@ -200,7 +234,7 @@ namespace SGCP.DAL
                 e.Property(x => x.Nombre).HasColumnName("EPA_NOMBRE").HasMaxLength(60).IsRequired();
             });
 
-            mb.Entity<Venta>(e =>
+            mb.Entity<Venta_BE>(e =>
             {
                 e.ToTable("T_VENTA");
                 e.HasKey(x => x.Id);
@@ -219,7 +253,7 @@ namespace SGCP.DAL
                 e.HasMany(x => x.Pagos).WithOne(p => p.Venta).HasForeignKey("VEN_ID").IsRequired();
             });
 
-            mb.Entity<DetalleVenta>(e =>
+            mb.Entity<DetalleVenta_BE>(e =>
             {
                 e.ToTable("T_DETALLE_VENTA");
                 e.HasKey(x => x.Id);
@@ -234,7 +268,7 @@ namespace SGCP.DAL
 
         private void MapearClientes(ModelBuilder mb)
         {
-            mb.Entity<Cliente>(e =>
+            mb.Entity<Cliente_BE>(e =>
             {
                 e.ToTable("T_CLIENTE");
                 e.HasKey(x => x.Id);
@@ -242,10 +276,10 @@ namespace SGCP.DAL
                 e.Property(x => x.Nombre).HasColumnName("CLI_NOMBRE").HasMaxLength(80).IsRequired();
                 e.Property(x => x.Apellido).HasColumnName("CLI_APELLIDO").HasMaxLength(80).IsRequired();
                 e.Property(x => x.Telefono).HasColumnName("CLI_TELEFONO").HasMaxLength(30);
-                e.HasOne(x => x.Usuario).WithOne().HasForeignKey<Cliente>("USU_ID").IsRequired();
+                e.HasOne(x => x.Usuario).WithOne().HasForeignKey<Cliente_BE>("USU_ID").IsRequired();
             });
 
-            mb.Entity<MedioPago>(e =>
+            mb.Entity<MedioPago_BE>(e =>
             {
                 e.ToTable("T_MEDIO_PAGO");
                 e.HasKey(x => x.Id);
@@ -254,9 +288,9 @@ namespace SGCP.DAL
                 e.Property(x => x.Activo).HasColumnName("MPA_ACTIVO");
             });
 
-            mb.Entity<Pago>(e =>
+            mb.Entity<Pago_BE>(e =>
             {
-                e.ToTable("T_PAGO");
+                e.ToTable("T_PAGO", t => t.HasTrigger("TR_PAGO_AUDITORIA"));
                 e.HasKey(x => x.Id);
                 e.Property(x => x.Id).HasColumnName("PAG_ID");
                 e.Property(x => x.Fecha).HasColumnName("PAG_FECHA");
@@ -264,17 +298,17 @@ namespace SGCP.DAL
                 e.HasOne(x => x.MedioPago).WithMany().HasForeignKey("MPA_ID").IsRequired();
             });
 
-            mb.Entity<CuentaCorriente>(e =>
+            mb.Entity<CuentaCorriente_BE>(e =>
             {
                 e.ToTable("T_CUENTA_CORRIENTE");
                 e.HasKey(x => x.Id);
                 e.Property(x => x.Id).HasColumnName("CCO_ID");
                 e.Property(x => x.SaldoActual).HasColumnName("CCO_SALDO_ACTUAL");
-                e.HasOne(x => x.Cliente).WithOne().HasForeignKey<CuentaCorriente>("CLI_ID").IsRequired();
+                e.HasOne(x => x.Cliente).WithOne().HasForeignKey<CuentaCorriente_BE>("CLI_ID").IsRequired();
                 e.HasMany(x => x.Movimientos).WithOne().HasForeignKey("CCO_ID").IsRequired();
             });
 
-            mb.Entity<MovimientoCuenta>(e =>
+            mb.Entity<MovimientoCuenta_BE>(e =>
             {
                 e.ToTable("T_MOVIMIENTO_CUENTA");
                 e.HasKey(x => x.Id);
@@ -287,18 +321,18 @@ namespace SGCP.DAL
                 e.HasOne(x => x.Pago).WithMany().HasForeignKey("PAG_ID").IsRequired(false);
             });
 
-            mb.Entity<Carrito>(e =>
+            mb.Entity<Carrito_BE>(e =>
             {
                 e.ToTable("T_CARRITO");
                 e.HasKey(x => x.Id);
                 e.Property(x => x.Id).HasColumnName("CAR_ID");
                 e.Property(x => x.FechaCreacion).HasColumnName("CAR_FECHA_CREACION");
                 e.Property(x => x.Total).HasColumnName("CAR_TOTAL");
-                e.HasOne(x => x.Cliente).WithOne().HasForeignKey<Carrito>("CLI_ID").IsRequired();
+                e.HasOne(x => x.Cliente).WithOne().HasForeignKey<Carrito_BE>("CLI_ID").IsRequired(false);
                 e.HasMany(x => x.Items).WithOne().HasForeignKey("CAR_ID").IsRequired();
             });
 
-            mb.Entity<ItemCarrito>(e =>
+            mb.Entity<ItemCarrito_BE>(e =>
             {
                 e.ToTable("T_ITEM_CARRITO");
                 e.HasKey(x => x.Id);
@@ -312,7 +346,7 @@ namespace SGCP.DAL
 
         private void MapearAbastecimiento(ModelBuilder mb)
         {
-            mb.Entity<Proveedor>(e =>
+            mb.Entity<Proveedor_BE>(e =>
             {
                 e.ToTable("T_PROVEEDOR");
                 e.HasKey(x => x.Id);
@@ -332,7 +366,7 @@ namespace SGCP.DAL
                 e.HasIndex(x => x.Cuit).IsUnique();
             });
 
-            mb.Entity<EstadoOrdenCompra>(e =>
+            mb.Entity<EstadoOrdenCompra_BE>(e =>
             {
                 e.ToTable("T_ESTADO_ORDEN_COMPRA");
                 e.HasKey(x => x.Id);
@@ -341,7 +375,7 @@ namespace SGCP.DAL
                 e.Property(x => x.Nombre).HasColumnName("EOC_NOMBRE").HasMaxLength(50).IsRequired();
             });
 
-            mb.Entity<OrdenCompra>(e =>
+            mb.Entity<OrdenCompra_BE>(e =>
             {
                 e.ToTable("T_ORDEN_COMPRA");
                 e.HasKey(x => x.Id);
@@ -357,7 +391,7 @@ namespace SGCP.DAL
                 e.HasMany(x => x.Items).WithOne().HasForeignKey("ORC_ID").IsRequired();
             });
 
-            mb.Entity<ItemOrdenCompra>(e =>
+            mb.Entity<ItemOrdenCompra_BE>(e =>
             {
                 e.ToTable("T_ITEM_ORDEN_COMPRA");
                 e.HasKey(x => x.Id);
@@ -370,7 +404,7 @@ namespace SGCP.DAL
                 e.HasOne(x => x.Producto).WithMany().HasForeignKey("PRO_ID").IsRequired();
             });
 
-            mb.Entity<RecepcionMercaderia>(e =>
+            mb.Entity<RecepcionMercaderia_BE>(e =>
             {
                 e.ToTable("T_RECEPCION_MERCADERIA");
                 e.HasKey(x => x.Id);
@@ -382,7 +416,7 @@ namespace SGCP.DAL
                 e.HasMany(x => x.Detalles).WithOne(d => d.Recepcion).HasForeignKey("REC_ID").IsRequired();
             });
 
-            mb.Entity<DetalleRecepcion>(e =>
+            mb.Entity<DetalleRecepcion_BE>(e =>
             {
                 e.ToTable("T_DETALLE_RECEPCION");
                 e.HasKey(x => x.Id);

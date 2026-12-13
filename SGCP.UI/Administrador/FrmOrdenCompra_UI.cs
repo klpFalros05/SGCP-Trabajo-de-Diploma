@@ -6,7 +6,7 @@ namespace SGCP.UI
     public class FrmOrdenCompra_UI : Form
     {
         private CtrlOrdenCompra_BLL ctrlOrden = new CtrlOrdenCompra_BLL();
-        private List<ItemOrdenCompra> items = new List<ItemOrdenCompra>();
+        private List<ItemOrdenCompra_BE> items = new List<ItemOrdenCompra_BE>();
         private ComboBox cmbProveedor, cmbProducto;
         private TextBox txtObservaciones;
         private NumericUpDown numCantidad, numPrecio;
@@ -50,7 +50,7 @@ namespace SGCP.UI
 
             cmbProducto.SelectedIndexChanged += (s, e) =>
             {
-                if (cmbProducto.SelectedItem is Producto p)
+                if (cmbProducto.SelectedItem is Producto_BE p)
                     numPrecio.Value = p.PrecioCostoActual;
             };
             btnAgregar.Click += BtnAgregar_Click;
@@ -67,7 +67,7 @@ namespace SGCP.UI
 
         private void BtnAgregar_Click(object sender, EventArgs e)
         {
-            if (!(cmbProducto.SelectedItem is Producto producto))
+            if (!(cmbProducto.SelectedItem is Producto_BE producto))
                 return;
             if (numPrecio.Value <= 0)
             {
@@ -79,7 +79,7 @@ namespace SGCP.UI
                 Controles_UI.Aviso("El producto ya fue agregado a la orden.");
                 return;
             }
-            ItemOrdenCompra item = new ItemOrdenCompra { Producto = producto, CantidadSolicitada = (int)numCantidad.Value, PrecioCosto = numPrecio.Value };
+            ItemOrdenCompra_BE item = new ItemOrdenCompra_BE { Producto = producto, CantidadSolicitada = (int)numCantidad.Value, PrecioCosto = numPrecio.Value };
             item.CalcularSubtotal();
             items.Add(item);
             MostrarItems();
@@ -110,7 +110,7 @@ namespace SGCP.UI
 
         private void BtnGuardar_Click(object sender, EventArgs e)
         {
-            ResultadoOperacion resultado = ctrlOrden.RegistrarOrden((Proveedor)cmbProveedor.SelectedItem, txtObservaciones.Text, items);
+            ResultadoOperacion resultado = ctrlOrden.RegistrarOrden((Proveedor_BE)cmbProveedor.SelectedItem, txtObservaciones.Text, items);
             Controles_UI.MostrarResultado(resultado);
             if (resultado.Exitoso)
                 Limpiar();

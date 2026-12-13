@@ -5,13 +5,13 @@ namespace SGCP.BLL
 {
     public class CtrlOrdenCompra_BLL
     {
-        public List<EstadoOrdenCompra> ListarEstados()
+        public List<EstadoOrdenCompra_BE> ListarEstados()
         {
             using (SGCPDbContext context = new SGCPDbContext())
                 return new RepositorioOrdenCompra_DAL(context).ListarEstados();
         }
 
-        public ResultadoOperacion RegistrarOrden(Proveedor proveedor, string observaciones, List<ItemOrdenCompra> items)
+        public ResultadoOperacion RegistrarOrden(Proveedor_BE proveedor, string observaciones, List<ItemOrdenCompra_BE> items)
         {
             if (!SesionActual_BLL.ObtenerInstancia().TienePermiso("ORC_REGISTRAR"))
                 return ResultadoOperacion.Error("No tiene permiso para registrar órdenes de compra.");
@@ -29,11 +29,11 @@ namespace SGCP.BLL
             {
                 RepositorioOrdenCompra_DAL repoOrdenes = new RepositorioOrdenCompra_DAL(context);
                 RepositorioProducto_DAL repoProductos = new RepositorioProducto_DAL(context);
-                Proveedor prov = new RepositorioProveedor_DAL(context).ObtenerPorId(proveedor.Id);
+                Proveedor_BE prov = new RepositorioProveedor_DAL(context).ObtenerPorId(proveedor.Id);
                 if (prov == null || !prov.EstaActivo())
                     return ResultadoOperacion.Error("El proveedor seleccionado no está activo.");
 
-                OrdenCompra orden = new OrdenCompra
+                OrdenCompra_BE orden = new OrdenCompra_BE
                 {
                     NumeroOrden = repoOrdenes.GenerarNumero(),
                     FechaEmision = DateTime.Now,
@@ -41,7 +41,7 @@ namespace SGCP.BLL
                     Proveedor = prov,
                     EstadoOrdenCompra = repoOrdenes.ObtenerEstado("PENDIENTE")
                 };
-                foreach (ItemOrdenCompra item in items)
+                foreach (ItemOrdenCompra_BE item in items)
                     orden.AgregarItem(repoProductos.ObtenerPorId(item.Producto.Id), item.CantidadSolicitada, item.PrecioCosto);
 
                 repoOrdenes.Agregar(orden);
@@ -50,19 +50,19 @@ namespace SGCP.BLL
             }
         }
 
-        public List<OrdenCompra> ConsultarOrdenes(Proveedor proveedor, EstadoOrdenCompra estado, DateTime desde, DateTime hasta)
+        public List<OrdenCompra_BE> ConsultarOrdenes(Proveedor_BE proveedor, EstadoOrdenCompra_BE estado, DateTime desde, DateTime hasta)
         {
             using (SGCPDbContext context = new SGCPDbContext())
                 return new RepositorioOrdenCompra_DAL(context).Consultar(proveedor, estado, desde, hasta);
         }
 
-        public OrdenCompra ObtenerOrden(string numeroOrden)
+        public OrdenCompra_BE ObtenerOrden(string numeroOrden)
         {
             using (SGCPDbContext context = new SGCPDbContext())
                 return new RepositorioOrdenCompra_DAL(context).ObtenerOrdenConItems(numeroOrden);
         }
 
-        public List<RecepcionMercaderia> ListarRecepciones(OrdenCompra orden)
+        public List<RecepcionMercaderia_BE> ListarRecepciones(OrdenCompra_BE orden)
         {
             using (SGCPDbContext context = new SGCPDbContext())
                 return new RepositorioRecepcion_DAL(context).ListarPorOrden(orden);
@@ -75,7 +75,7 @@ namespace SGCP.BLL
             using (SGCPDbContext context = new SGCPDbContext())
             {
                 RepositorioOrdenCompra_DAL repo = new RepositorioOrdenCompra_DAL(context);
-                OrdenCompra orden = repo.ObtenerOrdenConItems(numeroOrden);
+                OrdenCompra_BE orden = repo.ObtenerOrdenConItems(numeroOrden);
                 if (orden == null)
                     return ResultadoOperacion.Error("La orden no existe.");
                 if (orden.EstadoOrdenCompra.EsCerrada())

@@ -13,12 +13,12 @@ namespace SGCP.BLL
                 return ResultadoOperacion.Error("No tiene permiso para registrar recepciones de mercadería.");
             using (SGCPDbContext context = new SGCPDbContext())
             {
-                List<OrdenCompra> ordenes = new RepositorioOrdenCompra_DAL(context).ListarOrdenesAbiertas();
+                List<OrdenCompra_BE> ordenes = new RepositorioOrdenCompra_DAL(context).ListarOrdenesAbiertas();
                 return ResultadoOperacion.Ok("", ordenes);
             }
         }
 
-        public OrdenCompra ObtenerDetalleOrden(string numeroOrden)
+        public OrdenCompra_BE ObtenerDetalleOrden(string numeroOrden)
         {
             using (SGCPDbContext context = new SGCPDbContext())
                 return new RepositorioOrdenCompra_DAL(context).ObtenerOrdenConItems(numeroOrden);
@@ -34,7 +34,7 @@ namespace SGCP.BLL
                 RepositorioOrdenCompra_DAL repositorioOrdenes = new RepositorioOrdenCompra_DAL(context);
                 RepositorioRecepcion_DAL repositorioRecepciones = new RepositorioRecepcion_DAL(context);
 
-                OrdenCompra orden = repositorioOrdenes.ObtenerOrdenConItems(datosRecepcion.NumeroOrden);
+                OrdenCompra_BE orden = repositorioOrdenes.ObtenerOrdenConItems(datosRecepcion.NumeroOrden);
                 if (orden == null)
                     return ResultadoOperacion.Error("La orden de compra no existe.");
 
@@ -42,10 +42,10 @@ namespace SGCP.BLL
                 if (!validacion.EsValido())
                     return ResultadoOperacion.Error(validacion.ObtenerErrores());
 
-                RecepcionMercaderia recepcion = new RecepcionMercaderia(orden, datosRecepcion.FechaRecepcion, datosRecepcion.NumeroComprobante.Trim(), datosRecepcion.Observaciones);
+                RecepcionMercaderia_BE recepcion = new RecepcionMercaderia_BE(orden, datosRecepcion.FechaRecepcion, datosRecepcion.NumeroComprobante.Trim(), datosRecepcion.Observaciones);
                 foreach (CantidadRecibidaDTO cantidad in datosRecepcion.Cantidades.Where(c => c.Cantidad > 0))
                 {
-                    ItemOrdenCompra item = orden.BuscarItem(cantidad.Item.Id);
+                    ItemOrdenCompra_BE item = orden.BuscarItem(cantidad.Item.Id);
                     orden.RegistrarCantidadRecibida(item, cantidad.Cantidad);
                     recepcion.AgregarDetalle(item, cantidad.Cantidad);
                 }
@@ -55,10 +55,10 @@ namespace SGCP.BLL
                 else
                     orden.EstablecerEstado(repositorioOrdenes.ObtenerEstado("CERRADA"));
 
-                List<MovimientoStock> movimientos = new List<MovimientoStock>();
-                foreach (DetalleRecepcion detalle in recepcion.ObtenerDetalles())
+                List<MovimientoStock_BE> movimientos = new List<MovimientoStock_BE>();
+                foreach (DetalleRecepcion_BE detalle in recepcion.ObtenerDetalles())
                 {
-                    Stock stock = detalle.ObtenerProducto().ObtenerStock();
+                    Stock_BE stock = detalle.ObtenerProducto().ObtenerStock();
                     int stockResultante = stock.AumentarCantidad(detalle.CantidadRecibida);
                     movimientos.Add(fabricaMovimientos.CrearIngreso(detalle, stockResultante));
                 }

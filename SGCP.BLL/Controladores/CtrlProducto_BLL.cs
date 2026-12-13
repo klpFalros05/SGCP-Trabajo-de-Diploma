@@ -5,25 +5,25 @@ namespace SGCP.BLL
 {
     public class CtrlProducto_BLL
     {
-        public List<Producto> ListarProductos(string texto)
+        public List<Producto_BE> ListarProductos(string texto)
         {
             using (SGCPDbContext context = new SGCPDbContext())
                 return new RepositorioProducto_DAL(context).Listar(texto);
         }
 
-        public List<Producto> ListarProductosActivos()
+        public List<Producto_BE> ListarProductosActivos()
         {
             using (SGCPDbContext context = new SGCPDbContext())
                 return new RepositorioProducto_DAL(context).ListarActivos();
         }
 
-        public List<Categoria> ListarCategorias()
+        public List<Categoria_BE> ListarCategorias()
         {
             using (SGCPDbContext context = new SGCPDbContext())
                 return new RepositorioProducto_DAL(context).ListarCategorias();
         }
 
-        private List<string> Validar(Producto datos, int stockDisponible, int stockMinimo)
+        private List<string> Validar(Producto_BE datos, int stockDisponible, int stockMinimo)
         {
             List<string> errores = new List<string>();
             if (string.IsNullOrWhiteSpace(datos.Codigo)) errores.Add("Ingrese el código.");
@@ -36,7 +36,7 @@ namespace SGCP.BLL
             return errores;
         }
 
-        public ResultadoOperacion Registrar(Producto datos, int stockInicial, int stockMinimo)
+        public ResultadoOperacion Registrar(Producto_BE datos, int stockInicial, int stockMinimo)
         {
             if (!SesionActual_BLL.ObtenerInstancia().TienePermiso("PRO_GESTIONAR"))
                 return ResultadoOperacion.Error("No tiene permiso para gestionar productos.");
@@ -50,7 +50,7 @@ namespace SGCP.BLL
                 if (repo.ExisteCodigo(datos.Codigo.Trim(), 0))
                     return ResultadoOperacion.Error("Ya existe un producto con el código " + datos.Codigo + ".");
 
-                Producto producto = new Producto
+                Producto_BE producto = new Producto_BE
                 {
                     Codigo = datos.Codigo.Trim(),
                     Nombre = datos.Nombre.Trim(),
@@ -60,14 +60,14 @@ namespace SGCP.BLL
                     Categoria = repo.ObtenerCategoria(datos.Categoria.Id),
                     EstadoProducto = repo.ObtenerEstado("ACTIVO")
                 };
-                producto.Stock = new Stock { Producto = producto, CantidadDisponible = stockInicial, StockMinimo = stockMinimo };
+                producto.Stock = new Stock_BE { Producto = producto, CantidadDisponible = stockInicial, StockMinimo = stockMinimo };
                 repo.Agregar(producto);
                 repo.Guardar();
                 return ResultadoOperacion.Ok("El producto fue registrado correctamente.");
             }
         }
 
-        public ResultadoOperacion Modificar(Producto datos, int stockMinimo)
+        public ResultadoOperacion Modificar(Producto_BE datos, int stockMinimo)
         {
             if (!SesionActual_BLL.ObtenerInstancia().TienePermiso("PRO_GESTIONAR"))
                 return ResultadoOperacion.Error("No tiene permiso para gestionar productos.");
@@ -78,7 +78,7 @@ namespace SGCP.BLL
             using (SGCPDbContext context = new SGCPDbContext())
             {
                 RepositorioProducto_DAL repo = new RepositorioProducto_DAL(context);
-                Producto producto = repo.ObtenerPorId(datos.Id);
+                Producto_BE producto = repo.ObtenerPorId(datos.Id);
                 if (producto == null)
                     return ResultadoOperacion.Error("El producto no existe.");
                 if (repo.ExisteCodigo(datos.Codigo.Trim(), datos.Id))
@@ -103,7 +103,7 @@ namespace SGCP.BLL
             using (SGCPDbContext context = new SGCPDbContext())
             {
                 RepositorioProducto_DAL repo = new RepositorioProducto_DAL(context);
-                Producto producto = repo.ObtenerPorId(idProducto);
+                Producto_BE producto = repo.ObtenerPorId(idProducto);
                 if (producto == null)
                     return ResultadoOperacion.Error("El producto no existe.");
                 producto.EstadoProducto = repo.ObtenerEstado(activar ? "ACTIVO" : "INACTIVO");

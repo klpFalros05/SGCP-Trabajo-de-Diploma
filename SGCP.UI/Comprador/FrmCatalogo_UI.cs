@@ -8,8 +8,8 @@ namespace SGCP.UI
         private FrmPrincipalComprador_UI principal;
         private CtrlCatalogo_BLL ctrlCatalogo = new CtrlCatalogo_BLL();
         private CtrlCarrito_BLL ctrlCarrito = new CtrlCarrito_BLL();
-        private List<Producto> productos = new List<Producto>();
-        private Producto seleccionado;
+        private List<Producto_BE> productos = new List<Producto_BE>();
+        private Producto_BE seleccionado;
 
         private TextBox txtBuscar, txtDescripcion;
         private ComboBox cmbCategoria;
@@ -64,8 +64,8 @@ namespace SGCP.UI
             btnAgregar.Click += BtnAgregar_Click;
             Load += (s, e) =>
             {
-                List<Categoria> categorias = ctrlCatalogo.ListarCategorias();
-                categorias.Insert(0, new Categoria { Id = 0, Nombre = "Todas" });
+                List<Categoria_BE> categorias = ctrlCatalogo.ListarCategorias();
+                categorias.Insert(0, new Categoria_BE { Id = 0, Nombre = "Todas" });
                 cmbCategoria.DataSource = categorias;
                 Buscar();
             };
@@ -73,7 +73,7 @@ namespace SGCP.UI
 
         private void Buscar()
         {
-            Categoria categoria = (Categoria)cmbCategoria.SelectedItem;
+            Categoria_BE categoria = (Categoria_BE)cmbCategoria.SelectedItem;
             productos = ctrlCatalogo.BuscarProductos(txtBuscar.Text, categoria != null && categoria.Id != 0 ? categoria : null);
             dgvProductos.DataSource = productos.Select(p => new
             {

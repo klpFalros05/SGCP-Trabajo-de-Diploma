@@ -18,3 +18,11 @@ packages/
 # Otros
 *.log
 Thumbs.db
+
+# Entregas, respaldos y herramientas locales (no son codigo fuente)
+Entrega/
+Respaldos/
+verificar_sgcp.bat
+subir_github.bat
+gitignore_nuevo.txt
+correo.txt

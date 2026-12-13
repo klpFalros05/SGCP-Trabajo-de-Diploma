@@ -5,13 +5,13 @@ namespace SGCP.BLL
 {
     public class CtrlProveedor_BLL
     {
-        public List<Proveedor> Listar(string texto, bool soloActivos)
+        public List<Proveedor_BE> Listar(string texto, bool soloActivos)
         {
             using (SGCPDbContext context = new SGCPDbContext())
                 return new RepositorioProveedor_DAL(context).Listar(texto, soloActivos);
         }
 
-        private List<string> Validar(Proveedor datos)
+        private List<string> Validar(Proveedor_BE datos)
         {
             List<string> errores = new List<string>();
             if (string.IsNullOrWhiteSpace(datos.RazonSocial)) errores.Add("Ingrese la razón social.");
@@ -23,7 +23,7 @@ namespace SGCP.BLL
             return errores;
         }
 
-        private void CopiarDatos(Proveedor origen, Proveedor destino)
+        private void CopiarDatos(Proveedor_BE origen, Proveedor_BE destino)
         {
             destino.RazonSocial = origen.RazonSocial.Trim();
             destino.Cuit = origen.Cuit.Trim();
@@ -36,7 +36,7 @@ namespace SGCP.BLL
             destino.Observaciones = origen.Observaciones;
         }
 
-        public ResultadoOperacion Registrar(Proveedor datos)
+        public ResultadoOperacion Registrar(Proveedor_BE datos)
         {
             if (!SesionActual_BLL.ObtenerInstancia().TienePermiso("PRV_GESTIONAR"))
                 return ResultadoOperacion.Error("No tiene permiso para gestionar proveedores.");
@@ -49,7 +49,7 @@ namespace SGCP.BLL
                 RepositorioProveedor_DAL repo = new RepositorioProveedor_DAL(context);
                 if (repo.ExisteCuit(datos.Cuit.Trim(), 0))
                     return ResultadoOperacion.Error("Ya existe un proveedor con ese CUIT.");
-                Proveedor proveedor = new Proveedor { Codigo = repo.GenerarCodigo(), Activo = true };
+                Proveedor_BE proveedor = new Proveedor_BE { Codigo = repo.GenerarCodigo(), Activo = true };
                 CopiarDatos(datos, proveedor);
                 repo.Agregar(proveedor);
                 repo.Guardar();
@@ -57,7 +57,7 @@ namespace SGCP.BLL
             }
         }
 
-        public ResultadoOperacion Modificar(Proveedor datos)
+        public ResultadoOperacion Modificar(Proveedor_BE datos)
         {
             if (!SesionActual_BLL.ObtenerInstancia().TienePermiso("PRV_GESTIONAR"))
                 return ResultadoOperacion.Error("No tiene permiso para gestionar proveedores.");
@@ -68,7 +68,7 @@ namespace SGCP.BLL
             using (SGCPDbContext context = new SGCPDbContext())
             {
                 RepositorioProveedor_DAL repo = new RepositorioProveedor_DAL(context);
-                Proveedor proveedor = repo.ObtenerPorId(datos.Id);
+                Proveedor_BE proveedor = repo.ObtenerPorId(datos.Id);
                 if (proveedor == null)
                     return ResultadoOperacion.Error("El proveedor no existe.");
                 if (repo.ExisteCuit(datos.Cuit.Trim(), datos.Id))
@@ -86,7 +86,7 @@ namespace SGCP.BLL
             using (SGCPDbContext context = new SGCPDbContext())
             {
                 RepositorioProveedor_DAL repo = new RepositorioProveedor_DAL(context);
-                Proveedor proveedor = repo.ObtenerPorId(idProveedor);
+                Proveedor_BE proveedor = repo.ObtenerPorId(idProveedor);
                 if (proveedor == null)
                     return ResultadoOperacion.Error("El proveedor no existe.");
                 if (activar)

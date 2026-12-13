@@ -5,24 +5,24 @@ namespace SGCP.BLL
 {
     public class CtrlCuentaCorriente_BLL
     {
-        public CuentaCorriente ObtenerCuenta()
+        public CuentaCorriente_BE ObtenerCuenta()
         {
-            Cliente cliente = SesionActual_BLL.ObtenerInstancia().ObtenerCliente();
+            Cliente_BE cliente = SesionActual_BLL.ObtenerInstancia().ObtenerCliente();
             using (SGCPDbContext context = new SGCPDbContext())
             {
                 RepositorioCliente_DAL repo = new RepositorioCliente_DAL(context);
-                CuentaCorriente cuenta = repo.ObtenerCuenta(repo.ObtenerPorUsuario(cliente.Usuario.Id));
+                CuentaCorriente_BE cuenta = repo.ObtenerCuenta(repo.ObtenerPorUsuario(cliente.Usuario.Id));
                 repo.Guardar();
                 return cuenta;
             }
         }
 
-        public decimal TotalComprado(CuentaCorriente cuenta)
+        public decimal TotalComprado(CuentaCorriente_BE cuenta)
         {
             return cuenta.Movimientos.Where(m => m.TipoMovimiento == "Débito").Sum(m => m.Importe);
         }
 
-        public decimal TotalPagado(CuentaCorriente cuenta)
+        public decimal TotalPagado(CuentaCorriente_BE cuenta)
         {
             return cuenta.Movimientos.Where(m => m.TipoMovimiento == "Crédito").Sum(m => m.Importe);
         }

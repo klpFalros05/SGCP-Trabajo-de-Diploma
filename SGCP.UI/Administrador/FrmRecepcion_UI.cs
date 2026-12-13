@@ -6,7 +6,7 @@ namespace SGCP.UI
     public class FrmRecepcion_UI : Form
     {
         private CtrlRecepcion_BLL ctrlRecepcion = new CtrlRecepcion_BLL();
-        private OrdenCompra ordenSeleccionada;
+        private OrdenCompra_BE ordenSeleccionada;
         private string ordenInicial;
         private bool cargando;
 
@@ -75,7 +75,7 @@ namespace SGCP.UI
                 btnRegistrar.Enabled = false;
                 return;
             }
-            List<OrdenCompra> ordenes = (List<OrdenCompra>)resultado.Dato;
+            List<OrdenCompra_BE> ordenes = (List<OrdenCompra_BE>)resultado.Dato;
             cargando = true;
             cmbOrden.DisplayMember = "NumeroOrden";
             cmbOrden.DataSource = ordenes;
@@ -93,11 +93,11 @@ namespace SGCP.UI
         {
             if (cargando)
                 return;
-            OrdenCompra orden = cmbOrden.SelectedItem as OrdenCompra;
+            OrdenCompra_BE orden = cmbOrden.SelectedItem as OrdenCompra_BE;
             MostrarOrden(orden == null ? null : ctrlRecepcion.ObtenerDetalleOrden(orden.NumeroOrden));
         }
 
-        private void MostrarOrden(OrdenCompra orden)
+        private void MostrarOrden(OrdenCompra_BE orden)
         {
             ordenSeleccionada = orden;
             dgvItems.Rows.Clear();
@@ -109,7 +109,7 @@ namespace SGCP.UI
             lblProveedor.Text = orden.Proveedor.RazonSocial;
             lblFecha.Text = orden.FechaEmision.ToString("dd/MM/yyyy");
             lblEstado.Text = orden.EstadoOrdenCompra.Nombre;
-            foreach (ItemOrdenCompra item in orden.Items)
+            foreach (ItemOrdenCompra_BE item in orden.Items)
             {
                 int fila = dgvItems.Rows.Add(item.Producto.Nombre, item.CantidadSolicitada, item.CantidadRecibidaAcumulada, item.CantidadPendiente, item.PrecioCosto, 0);
                 dgvItems.Rows[fila].Tag = item;
@@ -143,7 +143,7 @@ namespace SGCP.UI
                     Controles_UI.Aviso("La cantidad ingresada para " + fila.Cells["Producto"].Value + " no es un número válido.");
                     return false;
                 }
-                cantidades.Add(new CantidadRecibidaDTO { Item = (ItemOrdenCompra)fila.Tag, Cantidad = cantidad });
+                cantidades.Add(new CantidadRecibidaDTO { Item = (ItemOrdenCompra_BE)fila.Tag, Cantidad = cantidad });
             }
             return true;
         }

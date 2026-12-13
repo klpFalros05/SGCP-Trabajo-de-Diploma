@@ -41,7 +41,7 @@ namespace SGCP.UI
 
         private void Cargar()
         {
-            CuentaCorriente cuenta = ctrlCuenta.ObtenerCuenta();
+            CuentaCorriente_BE cuenta = ctrlCuenta.ObtenerCuenta();
             decimal comprado = ctrlCuenta.TotalComprado(cuenta);
             decimal pagado = ctrlCuenta.TotalPagado(cuenta);
             lblSaldo.Text = cuenta.CalcularSaldo().ToString("C2");

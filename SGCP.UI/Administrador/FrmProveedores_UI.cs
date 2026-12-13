@@ -6,8 +6,8 @@ namespace SGCP.UI
     public class FrmProveedores_UI : Form
     {
         private CtrlProveedor_BLL ctrlProveedor = new CtrlProveedor_BLL();
-        private List<Proveedor> proveedores = new List<Proveedor>();
-        private Proveedor seleccionado;
+        private List<Proveedor_BE> proveedores = new List<Proveedor_BE>();
+        private Proveedor_BE seleccionado;
 
         private TextBox txtBuscar, txtCodigo, txtRazonSocial, txtCuit, txtTelefono, txtCorreo, txtDireccion, txtCiudad, txtContacto, txtObservaciones;
         private ComboBox cmbFiltroEstado, cmbProvincia;
@@ -138,7 +138,7 @@ namespace SGCP.UI
 
         private void BtnGuardar_Click(object sender, EventArgs e)
         {
-            Proveedor datos = new Proveedor
+            Proveedor_BE datos = new Proveedor_BE
             {
                 Id = seleccionado != null ? seleccionado.Id : 0,
                 RazonSocial = txtRazonSocial.Text,

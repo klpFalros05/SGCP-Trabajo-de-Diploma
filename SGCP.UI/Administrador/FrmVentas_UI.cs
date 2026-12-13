@@ -6,7 +6,7 @@ namespace SGCP.UI
     public class FrmVentas_UI : Form
     {
         private CtrlVenta_BLL ctrlVenta = new CtrlVenta_BLL();
-        private List<Venta> ventas = new List<Venta>();
+        private List<Venta_BE> ventas = new List<Venta_BE>();
         private DateTimePicker dtpDesde, dtpHasta;
         private ComboBox cmbEstado;
         private DataGridView dgvVentas, dgvDetalle;
@@ -47,8 +47,8 @@ namespace SGCP.UI
             dgvVentas.SelectionChanged += (s, e) => MostrarDetalle();
             Load += (s, e) =>
             {
-                List<EstadoVenta> estados = ctrlVenta.ListarEstados();
-                estados.Insert(0, new EstadoVenta { Id = 0, Nombre = "Todos" });
+                List<EstadoVenta_BE> estados = ctrlVenta.ListarEstados();
+                estados.Insert(0, new EstadoVenta_BE { Id = 0, Nombre = "Todos" });
                 cmbEstado.DataSource = estados;
                 Buscar();
             };
@@ -61,7 +61,7 @@ namespace SGCP.UI
                 Controles_UI.Aviso("La fecha desde no puede ser posterior a la fecha hasta.");
                 return;
             }
-            EstadoVenta estado = (EstadoVenta)cmbEstado.SelectedItem;
+            EstadoVenta_BE estado = (EstadoVenta_BE)cmbEstado.SelectedItem;
             ventas = ctrlVenta.ConsultarVentas(dtpDesde.Value, dtpHasta.Value, estado != null && estado.Id != 0 ? estado : null);
             dgvVentas.DataSource = ventas.Select(v => new
             {
@@ -86,7 +86,7 @@ namespace SGCP.UI
                 lblCliente.Text = lblMetodo.Text = lblEstadoPago.Text = lblTotal.Text = "-";
                 return;
             }
-            Venta venta = ventas[dgvVentas.CurrentRow.Index];
+            Venta_BE venta = ventas[dgvVentas.CurrentRow.Index];
             lblCliente.Text = venta.Cliente.ToString();
             lblMetodo.Text = venta.MetodoPago;
             lblEstadoPago.Text = venta.EstadoPago.Nombre;

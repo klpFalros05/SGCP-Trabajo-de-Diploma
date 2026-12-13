@@ -6,7 +6,7 @@ namespace SGCP.UI
     public class FrmReportes_UI : Form
     {
         private CtrlReporte_BLL ctrlReporte = new CtrlReporte_BLL();
-        private ResultadoReporte reporteActual;
+        private ResultadoReporte_BE reporteActual;
         private ComboBox cmbTipo, cmbCategoria, cmbGrafico;
         private DateTimePicker dtpDesde, dtpHasta;
         private DataGridView dgvReporte;
@@ -62,16 +62,16 @@ namespace SGCP.UI
             cmbGrafico.SelectedIndexChanged += (s, e) => DibujarGrafico();
             Load += (s, e) =>
             {
-                List<Categoria> categorias = new CtrlProducto_BLL().ListarCategorias();
-                categorias.Insert(0, new Categoria { Id = 0, Nombre = "Todas" });
+                List<Categoria_BE> categorias = new CtrlProducto_BLL().ListarCategorias();
+                categorias.Insert(0, new Categoria_BE { Id = 0, Nombre = "Todas" });
                 cmbCategoria.DataSource = categorias;
             };
         }
 
         private void Generar()
         {
-            Categoria categoria = (Categoria)cmbCategoria.SelectedItem;
-            FiltroReporte filtros = new FiltroReporte
+            Categoria_BE categoria = (Categoria_BE)cmbCategoria.SelectedItem;
+            FiltroReporte_BE filtros = new FiltroReporte_BE
             {
                 FechaDesde = dtpDesde.Value,
                 FechaHasta = dtpHasta.Value,
@@ -87,7 +87,7 @@ namespace SGCP.UI
                 lblResultados.Text = "Sin resultados.";
                 return;
             }
-            reporteActual = (ResultadoReporte)resultado.Dato;
+            reporteActual = (ResultadoReporte_BE)resultado.Dato;
             dgvReporte.DataSource = reporteActual.Tabla;
             lblResultados.Text = reporteActual.Titulo + "  -  Resultados: " + reporteActual.CantidadResultados;
             DibujarGrafico();

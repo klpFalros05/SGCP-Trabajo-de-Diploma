@@ -13,9 +13,9 @@ namespace SGCP.BE
             return r;
         }
 
-        public static ResultadoOperacion Error(string mensaje)
+        public static ResultadoOperacion Error(string mensaje, object dato = null)
         {
-            ResultadoOperacion r = new ResultadoOperacion { Exitoso = false };
+            ResultadoOperacion r = new ResultadoOperacion { Exitoso = false, Dato = dato };
             r.Mensajes.Add(mensaje);
             return r;
         }

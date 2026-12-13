@@ -12,10 +12,10 @@ namespace SGCP.DAL
             this.context = context;
         }
 
-        public List<MovimientoStock> Consultar(Producto producto, string tipo, DateTime desde, DateTime hasta)
+        public List<MovimientoStock_BE> Consultar(Producto_BE producto, string tipo, DateTime desde, DateTime hasta)
         {
             DateTime hastaFin = hasta.Date.AddDays(1);
-            var consulta = context.MovimientosStock
+            IQueryable<MovimientoStock_BE> consulta = context.MovimientosStock
                 .Include(m => m.Producto).ThenInclude(p => p.Categoria)
                 .Include(m => m.DetalleRecepcion).ThenInclude(d => d.Recepcion)
                 .Include(m => m.DetalleVenta).ThenInclude(d => d.Venta)
@@ -29,7 +29,7 @@ namespace SGCP.DAL
             return consulta.OrderByDescending(m => m.FechaHora).ToList();
         }
 
-        public void AgregarMovimientos(List<MovimientoStock> movimientos)
+        public void AgregarMovimientos(List<MovimientoStock_BE> movimientos)
         {
             context.MovimientosStock.AddRange(movimientos);
         }

@@ -46,8 +46,8 @@ namespace SGCP.UI
             btnConsultar.Click += (s, e) => Consultar();
             Load += (s, e) =>
             {
-                List<Producto> productos = new CtrlProducto_BLL().ListarProductos("");
-                productos.Insert(0, new Producto { Id = 0, Nombre = "Todos" });
+                List<Producto_BE> productos = new CtrlProducto_BLL().ListarProductos("");
+                productos.Insert(0, new Producto_BE { Id = 0, Nombre = "Todos" });
                 cmbProducto.DataSource = productos;
                 Consultar();
             };
@@ -60,8 +60,8 @@ namespace SGCP.UI
                 Controles_UI.Aviso("La fecha desde no puede ser posterior a la fecha hasta.");
                 return;
             }
-            Producto producto = (Producto)cmbProducto.SelectedItem;
-            List<MovimientoStock> movimientos = ctrlMovimientos.Consultar(producto != null && producto.Id != 0 ? producto : null, cmbTipo.Text, dtpDesde.Value, dtpHasta.Value);
+            Producto_BE producto = (Producto_BE)cmbProducto.SelectedItem;
+            List<MovimientoStock_BE> movimientos = ctrlMovimientos.Consultar(producto != null && producto.Id != 0 ? producto : null, cmbTipo.Text, dtpDesde.Value, dtpHasta.Value);
             dgvMovimientos.DataSource = movimientos.Select(m => new
             {
                 Fecha = m.FechaHora,

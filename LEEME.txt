@@ -19,27 +19,76 @@ CÓMO EJECUTARLO
 El ejecutable queda en SGCP.UI\bin\Debug\net8.0-windows\SGCP.exe
 
 USUARIOS DE PRUEBA
-- Administrador:  admin / admin123
-- Comprador:      jperez / 1234   (también se puede usar juan.perez@mail.com)
-- Comprador:      mlopez / 1234
-También se puede crear un comprador nuevo desde "Registrate" en el login.
+- admin    / admin123      grupo Administrador (incluye los grupos Ventas y reportes, Abastecimiento y Seguridad)
+- vendedor / Venta2026     grupo Ventas y reportes
+- deposito / Deposito2026  grupo Abastecimiento
+- jperez   / 1234          Comprador (también se puede usar juan.perez@mail.com)
+- mlopez   / 1234          Comprador
+También se puede crear un comprador nuevo desde "Registrate" en el login (contraseña de 8 caracteres
+o más, con letras y números), o entrar como visitante con "Ver catálogo sin iniciar sesión":
+el visitante arma el carrito y recién al confirmar la compra se le pide iniciar sesión.
 
-Para volver a empezar con los datos de ejemplo, borrar la base SGCP desde Management Studio
-y ejecutar el programa de nuevo.
+MODIFICAR DATOS
+- El comprador cambia su nombre, apellido y teléfono desde el menú "Mis datos".
+- El administrador consulta y modifica los datos de los clientes (incluido el correo) desde
+  Ventas y reportes > Clientes (permiso "Gestionar clientes", CLI_GESTIONAR).
+  Si la base ya existía, el permiso se agrega solo al grupo "Ventas y reportes" al iniciar.
+
+Al tercer intento fallido el usuario queda bloqueado. Se desbloquea con "¿Olvidaste tu contraseña?"
+o desde Seguridad > Usuarios > Resetear clave (ingresando con admin).
+
+BASE DE DATOS
+Si en la PC ya existe una base SGCP de una versión anterior del programa, al iniciar se avisa
+y se ofrece recrearla con los datos de ejemplo. Para volver a empezar en cualquier momento,
+borrar la base SGCP desde Management Studio y ejecutar el programa de nuevo.
+Al crearse la base también se crean las tablas, triggers y procedimientos de auditoría
+(scripts en SGCP.DAL\Scripts).
+
+RECUPERAR CONTRASEÑA (correo)
+Si no existe el archivo correo.txt junto al ejecutable, el sistema trabaja en modo de prueba:
+el correo con la clave temporal se guarda como archivo de texto en la carpeta CorreosEnviados
+(al lado de SGCP.exe). Para enviar correos reales, crear correo.txt con estas líneas:
+    Servidor=smtp.gmail.com
+    Puerto=587
+    Usuario=cuenta@gmail.com
+    Clave=clave de aplicación
+    Remitente=cuenta@gmail.com
+    SSL=si
+
+RESGUARDO
+Desde Seguridad > Resguardo se hace un resguardo completo verificado. La carpeta por defecto es
+C:\SGCP\Backups\Completo; el servicio de SQL Server necesita permiso para escribir ahí: ejecutar
+una vez Scripts_Resguardo\preparar_carpetas.bat como administrador, o usar el botón
+"Carpeta de SQL Server". Los scripts de restauración y la programación automática están en
+la carpeta Scripts_Resguardo (ver LEEME_RESGUARDO.txt).
+
+PRUEBAS UNITARIAS
+El proyecto SGCP.Tests (MSTest) prueba las reglas del dominio: stock, recepción de órdenes de
+compra, pagos, permisos (Composite), bloqueo de usuarios, política de contraseñas y datos
+de los clientes.
+En Visual Studio: menú Prueba > Ejecutar todas las pruebas.
 
 ESTRUCTURA (arquitectura en capas)
 - SGCP.BE   Entidades del negocio (Producto, OrdenCompra, RecepcionMercaderia, Venta, Pago, etc.)
 - SGCP.DAL  Acceso a datos: SGCPDbContext (Entity Framework Core) y los repositorios
 - SGCP.BLL  Lógica de negocio: controladores, sesión, reportes y exportación
 - SGCP.UI   Pantallas Windows Forms
+- SGCP.Tests Pruebas unitarias
 
 PATRONES DE DISEÑO
 - Singleton:  SGCP.BLL\Seguridad\SesionActual_BLL.cs
-- Factory:    SGCP.BLL\MovimientoStockFactory_BLL.cs, Reportes\ReportGeneratorFactory.cs, Exportacion\ReportExporterFactory.cs
-- Strategy:   SGCP.BLL\Reportes\IReportGenerator.cs (un generador por reporte)
-              SGCP.BLL\Exportacion\IReportExporter.cs (PDF y Excel)
+- Factory:    SGCP.BLL\MovimientoStockFactory_BLL.cs, Reportes\ReportGeneratorFactory_BLL.cs, Exportacion\ReportExporterFactory_BLL.cs
+- Strategy:   SGCP.BLL\Reportes\IReportGenerator_BLL.cs (un generador por reporte)
+              SGCP.BLL\Exportacion\IReportExporter_BLL.cs (PDF y Excel)
 - Repository: SGCP.DAL\Repositorios
+- Composite:  SGCP.BE\Seguridad\PermisoComponente_BE.cs, Accion_BE.cs (hoja) y Grupo_BE.cs (compuesto)
 - MVC:        formularios (vista), controladores Ctrl..._BLL (controlador) y entidades BE (modelo)
+
+SEGURIDAD Y AUDITORÍA
+- Usuarios, grupos y permisos: SGCP.BLL\Seguridad (CtrlUsuario_BLL, CtrlGrupo_BLL, AuthenticationService_BLL)
+- Auditoría de sesiones, productos y pagos: SGCP.BLL\Controladores\CtrlAuditoria_BLL.cs,
+  triggers y procedimientos en SGCP.DAL\Scripts
+- Resguardo: SGCP.BLL\Controladores\CtrlResguardo_BLL.cs y Scripts_Resguardo
 
 CASOS DE USO CORE
 - CU11 Registrar recepción de mercadería (Franco): SGCP.BLL\Controladores\CtrlRecepcion_BLL.cs

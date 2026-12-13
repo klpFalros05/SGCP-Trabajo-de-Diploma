@@ -12,7 +12,7 @@ namespace SGCP.DAL
             this.context = context;
         }
 
-        private IQueryable<OrdenCompra> ConsultaBase()
+        private IQueryable<OrdenCompra_BE> ConsultaBase()
         {
             return context.OrdenesCompra
                 .Include(o => o.Proveedor)
@@ -20,20 +20,20 @@ namespace SGCP.DAL
                 .Include(o => o.Items).ThenInclude(i => i.Producto).ThenInclude(p => p.Stock);
         }
 
-        public List<OrdenCompra> ListarOrdenesAbiertas()
+        public List<OrdenCompra_BE> ListarOrdenesAbiertas()
         {
             return ConsultaBase().Where(o => o.EstadoOrdenCompra.Codigo != "CERRADA").OrderBy(o => o.NumeroOrden).ToList();
         }
 
-        public OrdenCompra ObtenerOrdenConItems(string numeroOrden)
+        public OrdenCompra_BE ObtenerOrdenConItems(string numeroOrden)
         {
             return ConsultaBase().FirstOrDefault(o => o.NumeroOrden == numeroOrden);
         }
 
-        public List<OrdenCompra> Consultar(Proveedor proveedor, EstadoOrdenCompra estado, DateTime desde, DateTime hasta)
+        public List<OrdenCompra_BE> Consultar(Proveedor_BE proveedor, EstadoOrdenCompra_BE estado, DateTime desde, DateTime hasta)
         {
             DateTime hastaFin = hasta.Date.AddDays(1);
-            var consulta = ConsultaBase().Where(o => o.FechaEmision >= desde.Date && o.FechaEmision < hastaFin);
+            IQueryable<OrdenCompra_BE> consulta = ConsultaBase().Where(o => o.FechaEmision >= desde.Date && o.FechaEmision < hastaFin);
             if (proveedor != null)
                 consulta = consulta.Where(o => o.Proveedor.Id == proveedor.Id);
             if (estado != null)
@@ -41,12 +41,12 @@ namespace SGCP.DAL
             return consulta.OrderByDescending(o => o.FechaEmision).ToList();
         }
 
-        public EstadoOrdenCompra ObtenerEstado(string codigo)
+        public EstadoOrdenCompra_BE ObtenerEstado(string codigo)
         {
             return context.EstadosOrdenCompra.FirstOrDefault(e => e.Codigo == codigo);
         }
 
-        public List<EstadoOrdenCompra> ListarEstados()
+        public List<EstadoOrdenCompra_BE> ListarEstados()
         {
             return context.EstadosOrdenCompra.ToList();
         }
@@ -57,7 +57,7 @@ namespace SGCP.DAL
             return "OC-" + cantidad.ToString("000000");
         }
 
-        public void Agregar(OrdenCompra orden)
+        public void Agregar(OrdenCompra_BE orden)
         {
             context.OrdenesCompra.Add(orden);
         }

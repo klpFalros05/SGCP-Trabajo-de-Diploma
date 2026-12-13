@@ -6,8 +6,8 @@ namespace SGCP.UI
     public class FrmProductos_UI : Form
     {
         private CtrlProducto_BLL ctrlProducto = new CtrlProducto_BLL();
-        private List<Producto> productos = new List<Producto>();
-        private Producto seleccionado;
+        private List<Producto_BE> productos = new List<Producto_BE>();
+        private Producto_BE seleccionado;
 
         private TextBox txtCodigo, txtNombre, txtDescripcion, txtBuscar;
         private ComboBox cmbCategoria;
@@ -92,7 +92,7 @@ namespace SGCP.UI
             seleccionado = productos[dgvProductos.CurrentRow.Index];
             txtCodigo.Text = seleccionado.Codigo;
             txtNombre.Text = seleccionado.Nombre;
-            cmbCategoria.SelectedIndex = ((List<Categoria>)cmbCategoria.DataSource).FindIndex(c => c.Id == seleccionado.Categoria.Id);
+            cmbCategoria.SelectedIndex = ((List<Categoria_BE>)cmbCategoria.DataSource).FindIndex(c => c.Id == seleccionado.Categoria.Id);
             numCosto.Value = seleccionado.PrecioCostoActual;
             numVenta.Value = seleccionado.PrecioVentaActual;
             numStock.Value = seleccionado.Stock.CantidadDisponible;
@@ -126,13 +126,13 @@ namespace SGCP.UI
 
         private void BtnGuardar_Click(object sender, EventArgs e)
         {
-            Producto datos = new Producto
+            Producto_BE datos = new Producto_BE
             {
                 Id = seleccionado != null ? seleccionado.Id : 0,
                 Codigo = txtCodigo.Text,
                 Nombre = txtNombre.Text,
                 Descripcion = txtDescripcion.Text,
-                Categoria = (Categoria)cmbCategoria.SelectedItem,
+                Categoria = (Categoria_BE)cmbCategoria.SelectedItem,
                 PrecioCostoActual = numCosto.Value,
                 PrecioVentaActual = numVenta.Value
             };

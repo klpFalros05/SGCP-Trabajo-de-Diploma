@@ -5,14 +5,14 @@ namespace SGCP.BLL
     // Patrón Factory: centraliza la creación de los movimientos de stock
     public class MovimientoStockFactory_BLL
     {
-        public MovimientoStock CrearIngreso(DetalleRecepcion detalle, int stockResultante)
+        public MovimientoStock_BE CrearIngreso(DetalleRecepcion_BE detalle, int stockResultante)
         {
-            return new MovimientoStock(detalle.ObtenerProducto(), TipoMovimiento.Ingreso, detalle.CantidadRecibida, stockResultante, detalle);
+            return new MovimientoStock_BE(detalle.ObtenerProducto(), TipoMovimiento.Ingreso, detalle.CantidadRecibida, stockResultante, detalle);
         }
 
-        public MovimientoStock CrearEgreso(DetalleVenta detalle, int stockResultante)
+        public MovimientoStock_BE CrearEgreso(DetalleVenta_BE detalle, int stockResultante)
         {
-            return new MovimientoStock(detalle.Producto, TipoMovimiento.Egreso, detalle.Cantidad, stockResultante, detalle);
+            return new MovimientoStock_BE(detalle.Producto, TipoMovimiento.Egreso, detalle.Cantidad, stockResultante, detalle);
         }
     }
 }

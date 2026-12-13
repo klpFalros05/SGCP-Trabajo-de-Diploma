@@ -8,7 +8,7 @@ namespace SGCP.UI
         private FrmPrincipalComprador_UI principal;
         private CtrlCompra_BLL ctrlCompra = new CtrlCompra_BLL();
         private string numeroVenta;
-        private Venta compra;
+        private Venta_BE compra;
         private List<RadioButton> opcionesPago = new List<RadioButton>();
 
         private GroupBox grpCompra, grpMedios;
@@ -60,7 +60,7 @@ namespace SGCP.UI
             Controles_UI.LetraNormal(grpCompra);
 
             int x = 15;
-            foreach (MedioPago medio in ctrlCompra.ListarMediosPago())
+            foreach (MedioPago_BE medio in ctrlCompra.ListarMediosPago())
             {
                 RadioButton opcion = new RadioButton { Text = medio.Nombre, Tag = medio, Location = new Point(x, 38), AutoSize = true, Font = new Font("Segoe UI", 10F), ForeColor = Color.Black };
                 grpMedios.Controls.Add(opcion);
@@ -78,7 +78,7 @@ namespace SGCP.UI
             if (compra == null)
                 return;
             RadioButton elegido = opcionesPago.FirstOrDefault(o => o.Checked);
-            MedioPago medio = elegido != null ? (MedioPago)elegido.Tag : null;
+            MedioPago_BE medio = elegido != null ? (MedioPago_BE)elegido.Tag : null;
             if (!Controles_UI.Confirmar("¿Confirma el pago de " + numImporte.Value.ToString("C2") + " para la compra " + compra.NumeroVenta + "?"))
                 return;
 

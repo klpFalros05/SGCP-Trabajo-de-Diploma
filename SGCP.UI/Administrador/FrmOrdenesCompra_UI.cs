@@ -7,7 +7,7 @@ namespace SGCP.UI
     {
         private FrmPrincipalAdmin_UI principal;
         private CtrlOrdenCompra_BLL ctrlOrden = new CtrlOrdenCompra_BLL();
-        private List<OrdenCompra> ordenes = new List<OrdenCompra>();
+        private List<OrdenCompra_BE> ordenes = new List<OrdenCompra_BE>();
         private ComboBox cmbProveedor, cmbEstado;
         private DateTimePicker dtpDesde, dtpHasta;
         private DataGridView dgvOrdenes, dgvItems, dgvRecepciones;
@@ -50,17 +50,17 @@ namespace SGCP.UI
             btnCerrar.Click += BtnCerrar_Click;
             Load += (s, e) =>
             {
-                List<Proveedor> proveedores = new CtrlProveedor_BLL().Listar("", false);
-                proveedores.Insert(0, new Proveedor { Id = 0, RazonSocial = "Todos" });
+                List<Proveedor_BE> proveedores = new CtrlProveedor_BLL().Listar("", false);
+                proveedores.Insert(0, new Proveedor_BE { Id = 0, RazonSocial = "Todos" });
                 cmbProveedor.DataSource = proveedores;
-                List<EstadoOrdenCompra> estados = ctrlOrden.ListarEstados();
-                estados.Insert(0, new EstadoOrdenCompra { Id = 0, Nombre = "Todos" });
+                List<EstadoOrdenCompra_BE> estados = ctrlOrden.ListarEstados();
+                estados.Insert(0, new EstadoOrdenCompra_BE { Id = 0, Nombre = "Todos" });
                 cmbEstado.DataSource = estados;
                 Buscar();
             };
         }
 
-        private OrdenCompra OrdenSeleccionada()
+        private OrdenCompra_BE OrdenSeleccionada()
         {
             if (dgvOrdenes.CurrentRow == null || ordenes.Count == 0)
                 return null;
@@ -69,8 +69,8 @@ namespace SGCP.UI
 
         private void Buscar()
         {
-            Proveedor proveedor = (Proveedor)cmbProveedor.SelectedItem;
-            EstadoOrdenCompra estado = (EstadoOrdenCompra)cmbEstado.SelectedItem;
+            Proveedor_BE proveedor = (Proveedor_BE)cmbProveedor.SelectedItem;
+            EstadoOrdenCompra_BE estado = (EstadoOrdenCompra_BE)cmbEstado.SelectedItem;
             ordenes = ctrlOrden.ConsultarOrdenes(proveedor != null && proveedor.Id != 0 ? proveedor : null,
                                                  estado != null && estado.Id != 0 ? estado : null,
                                                  dtpDesde.Value, dtpHasta.Value);
@@ -90,7 +90,7 @@ namespace SGCP.UI
 
         private void MostrarDetalle()
         {
-            OrdenCompra orden = OrdenSeleccionada();
+            OrdenCompra_BE orden = OrdenSeleccionada();
             if (orden == null)
             {
                 dgvItems.DataSource = null;
@@ -117,7 +117,7 @@ namespace SGCP.UI
 
         private void BtnRecepcion_Click(object sender, EventArgs e)
         {
-            OrdenCompra orden = OrdenSeleccionada();
+            OrdenCompra_BE orden = OrdenSeleccionada();
             if (orden == null)
                 return;
             if (orden.EstadoOrdenCompra.EsCerrada())
@@ -130,7 +130,7 @@ namespace SGCP.UI
 
         private void BtnCerrar_Click(object sender, EventArgs e)
         {
-            OrdenCompra orden = OrdenSeleccionada();
+            OrdenCompra_BE orden = OrdenSeleccionada();
             if (orden == null)
                 return;
             int pendientes = orden.Items.Sum(i => i.CantidadPendiente);

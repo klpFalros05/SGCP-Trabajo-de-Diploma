@@ -11,9 +11,9 @@ namespace SGCP.DAL
             this.context = context;
         }
 
-        public List<Proveedor> Listar(string texto, bool soloActivos)
+        public List<Proveedor_BE> Listar(string texto, bool soloActivos)
         {
-            var consulta = context.Proveedores.AsQueryable();
+            IQueryable<Proveedor_BE> consulta = context.Proveedores.AsQueryable();
             if (!string.IsNullOrWhiteSpace(texto))
                 consulta = consulta.Where(p => p.RazonSocial.Contains(texto) || p.Cuit.Contains(texto) || p.Codigo.Contains(texto));
             if (soloActivos)
@@ -21,7 +21,7 @@ namespace SGCP.DAL
             return consulta.OrderBy(p => p.RazonSocial).ToList();
         }
 
-        public Proveedor ObtenerPorId(int id)
+        public Proveedor_BE ObtenerPorId(int id)
         {
             return context.Proveedores.FirstOrDefault(p => p.Id == id);
         }
@@ -37,7 +37,7 @@ namespace SGCP.DAL
             return "PRV-" + cantidad.ToString("000");
         }
 
-        public void Agregar(Proveedor proveedor)
+        public void Agregar(Proveedor_BE proveedor)
         {
             context.Proveedores.Add(proveedor);
         }

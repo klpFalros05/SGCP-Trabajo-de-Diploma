@@ -1,0 +1,19 @@
+SCRIPTS DE RESGUARDO Y RESTAURACIÓN - SGCP
+==========================================
+
+Preparación (una sola vez, como administrador):
+  1. preparar_carpetas.bat  -> crea C:\SGCP\Backups y da permiso al servicio de SQL Server.
+  2. 00_configurar_modelo_recuperacion.sql -> pasa la base a modelo FULL (necesario para los resguardos de log).
+  3. crear_tareas.bat       -> programa el resguardo completo (22:00) y el de log (cada hora de 9 a 21).
+
+Resguardo:
+  01_backup_completo.sql    resguardo completo con verificación (lo ejecuta resguardo_completo.bat)
+  02_backup_log.sql         resguardo del registro de transacciones (lo ejecuta resguardo_log.bat)
+  También se puede hacer un resguardo completo desde el sistema: menú Seguridad > Resguardo.
+
+Restauración (desde SQL Server Management Studio, con el sistema cerrado):
+  03_restaurar.sql              último completo + logs posteriores + cola del log
+  05_restaurar_solo_completo.sql vuelve al último resguardo completo
+  04_prueba_restauracion.sql    prueba mensual en una base aparte (SGCP_PRUEBA)
+
+En cada script de restauración hay que reemplazar los nombres de archivo por los reales.

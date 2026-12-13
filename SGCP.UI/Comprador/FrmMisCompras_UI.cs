@@ -7,7 +7,7 @@ namespace SGCP.UI
     {
         private FrmPrincipalComprador_UI principal;
         private CtrlCompra_BLL ctrlCompra = new CtrlCompra_BLL();
-        private List<Venta> compras = new List<Venta>();
+        private List<Venta_BE> compras = new List<Venta_BE>();
         private DateTimePicker dtpDesde, dtpHasta;
         private ComboBox cmbEstado;
         private DataGridView dgvCompras, dgvProductos, dgvPagos;
@@ -52,14 +52,14 @@ namespace SGCP.UI
             dgvCompras.SelectionChanged += (s, e) => MostrarDetalle();
             Load += (s, e) =>
             {
-                List<EstadoPago> estados = ctrlCompra.ListarEstadosPago();
-                estados.Insert(0, new EstadoPago { Id = 0, Nombre = "Todos" });
+                List<EstadoPago_BE> estados = ctrlCompra.ListarEstadosPago();
+                estados.Insert(0, new EstadoPago_BE { Id = 0, Nombre = "Todos" });
                 cmbEstado.DataSource = estados;
                 Buscar();
             };
         }
 
-        private Venta CompraSeleccionada()
+        private Venta_BE CompraSeleccionada()
         {
             if (dgvCompras.CurrentRow == null || compras.Count == 0)
                 return null;
@@ -68,7 +68,7 @@ namespace SGCP.UI
 
         private void Buscar()
         {
-            EstadoPago estado = (EstadoPago)cmbEstado.SelectedItem;
+            EstadoPago_BE estado = (EstadoPago_BE)cmbEstado.SelectedItem;
             compras = ctrlCompra.ListarMisCompras(dtpDesde.Value, dtpHasta.Value, estado != null && estado.Id != 0 ? estado : null);
             dgvCompras.DataSource = compras.Select(v => new
             {
@@ -90,7 +90,7 @@ namespace SGCP.UI
 
         private void MostrarDetalle()
         {
-            Venta compra = CompraSeleccionada();
+            Venta_BE compra = CompraSeleccionada();
             if (compra == null)
             {
                 dgvProductos.DataSource = null;
@@ -121,7 +121,7 @@ namespace SGCP.UI
 
         private void BtnPagar_Click(object sender, EventArgs e)
         {
-            Venta compra = CompraSeleccionada();
+            Venta_BE compra = CompraSeleccionada();
             if (compra == null)
                 return;
             if (compra.SaldoPendiente <= 0)

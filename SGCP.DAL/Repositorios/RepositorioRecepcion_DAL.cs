@@ -13,7 +13,7 @@ namespace SGCP.DAL
         }
 
         // Guarda recepción, orden, stock y movimientos en un solo SaveChanges (una única transacción)
-        public ResultadoGuardado GuardarRecepcion(RecepcionMercaderia recepcion, OrdenCompra orden, List<MovimientoStock> movimientos)
+        public ResultadoGuardado GuardarRecepcion(RecepcionMercaderia_BE recepcion, OrdenCompra_BE orden, List<MovimientoStock_BE> movimientos)
         {
             context.Recepciones.Add(recepcion);
             context.Entry(orden).Property(o => o.Total).IsModified = true;
@@ -33,7 +33,7 @@ namespace SGCP.DAL
             }
         }
 
-        public List<RecepcionMercaderia> ListarPorOrden(OrdenCompra orden)
+        public List<RecepcionMercaderia_BE> ListarPorOrden(OrdenCompra_BE orden)
         {
             return context.Recepciones
                 .Include(r => r.Detalles).ThenInclude(d => d.ItemOrdenCompra).ThenInclude(i => i.Producto)

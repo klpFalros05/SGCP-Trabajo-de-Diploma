@@ -5,41 +5,41 @@ namespace SGCP.BLL
 {
     public class CtrlCompra_BLL
     {
-        private Cliente ClienteActual()
+        private Cliente_BE ClienteActual()
         {
             return SesionActual_BLL.ObtenerInstancia().ObtenerCliente();
         }
 
-        public List<Venta> ListarMisCompras(DateTime desde, DateTime hasta, EstadoPago estado)
+        public List<Venta_BE> ListarMisCompras(DateTime desde, DateTime hasta, EstadoPago_BE estado)
         {
             using (SGCPDbContext context = new SGCPDbContext())
                 return new RepositorioVenta_DAL(context).ListarPorCliente(ClienteActual(), desde, hasta, estado);
         }
 
-        public List<EstadoPago> ListarEstadosPago()
+        public List<EstadoPago_BE> ListarEstadosPago()
         {
             using (SGCPDbContext context = new SGCPDbContext())
                 return new RepositorioVenta_DAL(context).ListarEstadosPago();
         }
 
-        public Venta ObtenerCompra(string numeroVenta)
+        public Venta_BE ObtenerCompra(string numeroVenta)
         {
             using (SGCPDbContext context = new SGCPDbContext())
             {
-                Venta venta = new RepositorioVenta_DAL(context).ObtenerPorNumero(numeroVenta);
+                Venta_BE venta = new RepositorioVenta_DAL(context).ObtenerPorNumero(numeroVenta);
                 if (venta == null || venta.Cliente.Id != ClienteActual().Id)
                     return null;
                 return venta;
             }
         }
 
-        public List<MedioPago> ListarMediosPago()
+        public List<MedioPago_BE> ListarMediosPago()
         {
             using (SGCPDbContext context = new SGCPDbContext())
                 return new RepositorioPago_DAL(context).ListarMediosHabilitados();
         }
 
-        public ResultadoOperacion RegistrarPago(string numeroVenta, MedioPago medioPago, decimal importe, DateTime fecha)
+        public ResultadoOperacion RegistrarPago(string numeroVenta, MedioPago_BE medioPago, decimal importe, DateTime fecha)
         {
             if (!SesionActual_BLL.ObtenerInstancia().TienePermiso("PAG_REGISTRAR"))
                 return ResultadoOperacion.Error("No tiene permiso para registrar pagos.");
@@ -54,17 +54,17 @@ namespace SGCP.BLL
                 RepositorioPago_DAL repoPagos = new RepositorioPago_DAL(context);
                 RepositorioCliente_DAL repoClientes = new RepositorioCliente_DAL(context);
 
-                Venta venta = repoVentas.ObtenerPorNumero(numeroVenta);
+                Venta_BE venta = repoVentas.ObtenerPorNumero(numeroVenta);
                 if (venta == null || venta.Cliente.Id != ClienteActual().Id)
                     return ResultadoOperacion.Error("La compra no existe.");
                 if (venta.SaldoPendiente <= 0)
                     return ResultadoOperacion.Error("La compra ya se encuentra pagada.");
 
-                MedioPago medio = repoPagos.ObtenerMedio(medioPago.Id);
+                MedioPago_BE medio = repoPagos.ObtenerMedio(medioPago.Id);
                 if (medio == null || !medio.EstaHabilitado())
                     return ResultadoOperacion.Error("El medio de pago no está habilitado.");
 
-                Pago pago = new Pago { Venta = venta, MedioPago = medio, Fecha = fecha.Date == DateTime.Today ? DateTime.Now : fecha, Importe = importe };
+                Pago_BE pago = new Pago_BE { Venta = venta, MedioPago = medio, Fecha = fecha.Date == DateTime.Today ? DateTime.Now : fecha, Importe = importe };
                 if (!pago.EsValido(venta.SaldoPendiente))
                     return ResultadoOperacion.Error("El importe debe ser mayor a cero y no puede superar el saldo pendiente (" + venta.SaldoPendiente.ToString("C2") + ").");
 
@@ -76,7 +76,7 @@ namespace SGCP.BLL
                 else
                     venta.ActualizarEstadoPago(repoVentas.ObtenerEstadoPago("PARCIAL"));
 
-                CuentaCorriente cuenta = repoClientes.ObtenerCuenta(venta.Cliente);
+                CuentaCorriente_BE cuenta = repoClientes.ObtenerCuenta(venta.Cliente);
                 cuenta.RegistrarCredito(pago);
 
                 repoPagos.Agregar(pago);

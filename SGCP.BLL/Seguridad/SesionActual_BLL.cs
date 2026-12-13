@@ -6,9 +6,9 @@ namespace SGCP.BLL
     public class SesionActual_BLL
     {
         private static SesionActual_BLL instancia;
-        private Usuario usuario;
-        private Cliente cliente;
-        private List<Accion> permisos = new List<Accion>();
+        private Usuario_BE usuario;
+        private Cliente_BE cliente;
+        private List<Accion_BE> permisos = new List<Accion_BE>();
 
         private SesionActual_BLL()
         {
@@ -21,7 +21,7 @@ namespace SGCP.BLL
             return instancia;
         }
 
-        public void Iniciar(Usuario usuario, List<Accion> permisos, Cliente cliente)
+        public void Iniciar(Usuario_BE usuario, List<Accion_BE> permisos, Cliente_BE cliente)
         {
             this.usuario = usuario;
             this.permisos = permisos;
@@ -32,7 +32,7 @@ namespace SGCP.BLL
         {
             usuario = null;
             cliente = null;
-            permisos = new List<Accion>();
+            permisos = new List<Accion_BE>();
         }
 
         public bool EstaIniciada()
@@ -40,19 +40,30 @@ namespace SGCP.BLL
             return usuario != null;
         }
 
-        public Usuario ObtenerUsuario()
+        public Usuario_BE ObtenerUsuario()
         {
             return usuario;
         }
 
-        public Cliente ObtenerCliente()
+        public Cliente_BE ObtenerCliente()
         {
             return cliente;
         }
 
+        public List<Accion_BE> ObtenerPermisos()
+        {
+            return permisos;
+        }
+
+        // Los compradores tienen un cliente asociado; el personal del local no
+        public bool EsComprador()
+        {
+            return cliente != null;
+        }
+
         public bool EsAdministrador()
         {
-            return usuario != null && usuario.PerteneceAGrupo("Administrador");
+            return usuario != null && cliente == null;
         }
 
         public bool TienePermiso(string codigoAccion)

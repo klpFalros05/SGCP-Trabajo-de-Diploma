@@ -21,36 +21,67 @@ namespace SGCP.UI
             panelContenido = new Panel { Dock = DockStyle.Fill, BackColor = Controles_UI.ColorFondo, AutoScroll = true };
             Controls.Add(panelContenido);
 
-            panelMenu = new Panel { Dock = DockStyle.Left, Width = 210, BackColor = Controles_UI.ColorMenu };
+            panelMenu = new Panel { Dock = DockStyle.Left, Width = 230, BackColor = Controles_UI.ColorMenu, AutoScroll = true };
             Controls.Add(panelMenu);
 
             Panel encabezado = new Panel { Dock = DockStyle.Top, Height = 56, Width = 1300, BackColor = Color.White };
             encabezado.Controls.Add(new Label { Text = "SGCP – Sistema de Gestión Comercial para Perfumería", Font = new Font("Segoe UI", 14F, FontStyle.Bold), ForeColor = Controles_UI.ColorTitulo, Location = new Point(20, 14), AutoSize = true });
-            Label lblUsuario = new Label { Text = sesion.ObtenerUsuario().NombreUsuario + " (Administrador)   |   " + DateTime.Now.ToString("dddd dd/MM/yyyy"), AutoSize = true, ForeColor = Color.DimGray, Anchor = AnchorStyles.Top | AnchorStyles.Right };
-            lblUsuario.Location = new Point(encabezado.Width - 360, 20);
+            string grupos = string.Join(", ", sesion.ObtenerUsuario().Grupos.Select(g => g.Nombre));
+            Label lblUsuario = new Label { Text = sesion.ObtenerUsuario().NombreUsuario + " (" + grupos + ")", AutoSize = false, Size = new Size(260, 40), TextAlign = ContentAlignment.MiddleRight, ForeColor = Color.DimGray, Anchor = AnchorStyles.Top | AnchorStyles.Right };
+            lblUsuario.Location = new Point(encabezado.Width - 560, 8);
             encabezado.Controls.Add(lblUsuario);
-            Controls.Add(encabezado);
-
-            AgregarBoton("Inicio", "", () => new FrmInicio_UI());
-            AgregarBoton("Productos", "PRO_GESTIONAR", () => new FrmProductos_UI());
-            AgregarBoton("Ventas", "VEN_CONSULTAR", () => new FrmVentas_UI());
-            AgregarBoton("Movimientos de stock", "MOV_CONSULTAR", () => new FrmMovimientosStock_UI());
-            AgregarBoton("Reportes", "REP_GENERAR", () => new FrmReportes_UI());
-            AgregarBoton("Proveedores", "PRV_GESTIONAR", () => new FrmProveedores_UI());
-            AgregarBoton("Registrar orden de compra", "ORC_REGISTRAR", () => new FrmOrdenCompra_UI());
-            AgregarBoton("Órdenes de compra", "ORC_CONSULTAR", () => new FrmOrdenesCompra_UI(this));
-            AgregarBoton("Recepción de mercadería", "REC_REGISTRAR", () => new FrmRecepcion_UI(""));
-
-            Button btnSalir = new Button { Text = "Cerrar sesión", Dock = DockStyle.Bottom, Height = 45, FlatStyle = FlatStyle.Flat, ForeColor = Color.White, BackColor = Color.FromArgb(30, 45, 70) };
+            Button btnClave = new Button { Text = "Cambiar contraseña", Size = new Size(140, 32), FlatStyle = FlatStyle.Flat, Anchor = AnchorStyles.Top | AnchorStyles.Right, Cursor = Cursors.Hand };
+            btnClave.Location = new Point(encabezado.Width - 290, 12);
+            btnClave.Click += (s, e) =>
+            {
+                using (FrmCambiarClave_UI cambiar = new FrmCambiarClave_UI())
+                    cambiar.ShowDialog(this);
+            };
+            encabezado.Controls.Add(btnClave);
+            Button btnSalir = new Button { Text = "Cerrar sesión", Size = new Size(120, 32), FlatStyle = FlatStyle.Flat, ForeColor = Color.White, BackColor = Controles_UI.ColorPeligro, Anchor = AnchorStyles.Top | AnchorStyles.Right, Cursor = Cursors.Hand };
             btnSalir.FlatAppearance.BorderSize = 0;
+            btnSalir.Location = new Point(encabezado.Width - 140, 12);
             btnSalir.Click += (s, e) =>
             {
                 new AuthenticationService_BLL().Logout();
                 DialogResult = DialogResult.Retry;
             };
-            panelMenu.Controls.Add(btnSalir);
+            encabezado.Controls.Add(btnSalir);
+            Controls.Add(encabezado);
+
+            // Cada opción aparece solo si el usuario tiene la acción en alguno de sus grupos
+            AgregarBoton("Inicio", "", () => new FrmInicio_UI());
+            AgregarSeccion("VENTAS Y REPORTES", "PRO_GESTIONAR", "CTG_GESTIONAR", "VEN_CONSULTAR", "REP_GENERAR", "MPA_GESTIONAR", "CLI_GESTIONAR");
+            AgregarBoton("Productos", "PRO_GESTIONAR", () => new FrmProductos_UI());
+            AgregarBoton("Categorías", "CTG_GESTIONAR", () => new FrmCategorias_UI());
+            AgregarBoton("Ventas", "VEN_CONSULTAR", () => new FrmVentas_UI());
+            AgregarBoton("Reportes", "REP_GENERAR", () => new FrmReportes_UI());
+            AgregarBoton("Medios de pago", "MPA_GESTIONAR", () => new FrmMediosPago_UI());
+            AgregarBoton("Clientes", "CLI_GESTIONAR", () => new FrmClientes_UI());
+            AgregarSeccion("ABASTECIMIENTO", "PRV_GESTIONAR", "ORC_REGISTRAR", "ORC_CONSULTAR", "REC_REGISTRAR", "MOV_CONSULTAR");
+            AgregarBoton("Proveedores", "PRV_GESTIONAR", () => new FrmProveedores_UI());
+            AgregarBoton("Registrar orden de compra", "ORC_REGISTRAR", () => new FrmOrdenCompra_UI());
+            AgregarBoton("Órdenes de compra", "ORC_CONSULTAR", () => new FrmOrdenesCompra_UI(this));
+            AgregarBoton("Recepción de mercadería", "REC_REGISTRAR", () => new FrmRecepcion_UI(""));
+            AgregarBoton("Movimientos de stock", "MOV_CONSULTAR", () => new FrmMovimientosStock_UI());
+            AgregarSeccion("SEGURIDAD", "SEG_USUARIOS", "SEG_GRUPOS", "AUD_CONSULTAR", "BKP_GESTIONAR");
+            AgregarBoton("Usuarios", "SEG_USUARIOS", () => new FrmUsuarios_UI());
+            AgregarBoton("Grupos y permisos", "SEG_GRUPOS", () => new FrmGrupos_UI());
+            AgregarBoton("Auditoría de sesiones", "AUD_CONSULTAR", () => new FrmAuditoriaSesiones_UI());
+            AgregarBoton("Auditoría de productos", "AUD_CONSULTAR", () => new FrmAuditoriaProducto_UI());
+            AgregarBoton("Auditoría de pagos", "AUD_CONSULTAR", () => new FrmAuditoriaPago_UI());
+            AgregarBoton("Resguardo", "BKP_GESTIONAR", () => new FrmResguardo_UI());
 
             AbrirPantalla(new FrmInicio_UI());
+        }
+
+        private void AgregarSeccion(string texto, params string[] permisos)
+        {
+            if (!permisos.Any(p => SesionActual_BLL.ObtenerInstancia().TienePermiso(p)))
+                return;
+            posicionMenu += 6;
+            panelMenu.Controls.Add(new Label { Text = texto, Location = new Point(12, posicionMenu), AutoSize = true, ForeColor = Color.FromArgb(148, 163, 184), Font = new Font("Segoe UI", 8F, FontStyle.Bold) });
+            posicionMenu += 22;
         }
 
         private void AgregarBoton(string texto, string permiso, Func<Form> crearPantalla)
@@ -62,7 +93,7 @@ namespace SGCP.UI
                 Text = "   " + texto,
                 TextAlign = ContentAlignment.MiddleLeft,
                 Location = new Point(0, posicionMenu),
-                Size = new Size(210, 42),
+                Size = new Size(212, 38),
                 FlatStyle = FlatStyle.Flat,
                 ForeColor = Color.White,
                 BackColor = Controles_UI.ColorMenu,
@@ -75,7 +106,7 @@ namespace SGCP.UI
                 AbrirPantalla(crearPantalla());
             };
             panelMenu.Controls.Add(btn);
-            posicionMenu += 44;
+            posicionMenu += 40;
             if (botonActivo == null)
                 MarcarBoton(btn);
         }

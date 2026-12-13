@@ -7,7 +7,7 @@ namespace SGCP.UI
     {
         private FrmPrincipalComprador_UI principal;
         private CtrlCarrito_BLL ctrlCarrito = new CtrlCarrito_BLL();
-        private Carrito carrito;
+        private Carrito_BE carrito;
         private DataGridView dgvItems;
         private NumericUpDown numCantidad;
         private Label lblCantidad, lblTotal;
@@ -41,12 +41,12 @@ namespace SGCP.UI
 
             dgvItems.SelectionChanged += (s, e) =>
             {
-                ItemCarrito item = ItemSeleccionado();
+                ItemCarrito_BE item = ItemSeleccionado();
                 if (item != null)
                     numCantidad.Value = Math.Min(numCantidad.Maximum, item.Cantidad);
             };
-            btnActualizar.Click += (s, e) => Ejecutar(item => ctrlCarrito.ModificarCantidad(item.Id, (int)numCantidad.Value));
-            btnQuitar.Click += (s, e) => Ejecutar(item => ctrlCarrito.QuitarItem(item.Id));
+            btnActualizar.Click += (s, e) => Ejecutar(item => ctrlCarrito.ModificarCantidad(item.Producto.Id, (int)numCantidad.Value));
+            btnQuitar.Click += (s, e) => Ejecutar(item => ctrlCarrito.QuitarItem(item.Producto.Id));
             btnVaciar.Click += (s, e) =>
             {
                 if (carrito.Items.Count > 0 && Controles_UI.Confirmar("¿Desea vaciar el carrito?"))
@@ -60,7 +60,7 @@ namespace SGCP.UI
             Load += (s, e) => Cargar();
         }
 
-        private ItemCarrito ItemSeleccionado()
+        private ItemCarrito_BE ItemSeleccionado()
         {
             if (dgvItems.CurrentRow == null || carrito == null || carrito.Items.Count == 0)
                 return null;
@@ -85,9 +85,9 @@ namespace SGCP.UI
             principal.ActualizarCarrito();
         }
 
-        private void Ejecutar(Func<ItemCarrito, ResultadoOperacion> accion)
+        private void Ejecutar(Func<ItemCarrito_BE, ResultadoOperacion> accion)
         {
-            ItemCarrito item = ItemSeleccionado();
+            ItemCarrito_BE item = ItemSeleccionado();
             if (item == null)
                 return;
             ResultadoOperacion resultado = accion(item);
@@ -102,6 +102,20 @@ namespace SGCP.UI
             {
                 Controles_UI.Aviso("El carrito está vacío.");
                 return;
+            }
+            // El visitante tiene que iniciar sesión; su carrito pasa a su cuenta
+            if (ctrlCarrito.EsVisitante())
+            {
+                if (!Controles_UI.Confirmar("Para confirmar la compra tenés que iniciar sesión o registrarte." + Environment.NewLine + "Los productos elegidos se conservan. ¿Continuar?"))
+                    return;
+                using (FrmLogin_UI login = new FrmLogin_UI(true))
+                {
+                    if (login.ShowDialog(this) != DialogResult.OK)
+                        return;
+                }
+                ctrlCarrito.TransferirCarritoVisitante();
+                principal.ActualizarSesion();
+                Cargar();
             }
             if (!Controles_UI.Confirmar("¿Confirma la compra por " + carrito.Total.ToString("C2") + "?"))
                 return;

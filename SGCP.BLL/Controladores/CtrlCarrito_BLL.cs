@@ -7,17 +7,35 @@ namespace SGCP.BLL
     {
         private MovimientoStockFactory_BLL fabricaMovimientos = new MovimientoStockFactory_BLL();
 
-        private Cliente ClienteActual()
+        public const string RequiereLogin = "REQUIERE_LOGIN";
+
+        // Carrito del visitante: vive en memoria hasta que inicia sesión o cierra el programa
+        private static Carrito_BE carritoVisitante = new Carrito_BE { FechaCreacion = DateTime.Now };
+
+        private Cliente_BE ClienteActual()
         {
             return SesionActual_BLL.ObtenerInstancia().ObtenerCliente();
         }
 
-        public Carrito ObtenerCarrito()
+        public bool EsVisitante()
         {
+            return ClienteActual() == null;
+        }
+
+        // El visitante puede usar el carrito; un usuario con sesión necesita el permiso
+        private bool PuedeUsarCarrito()
+        {
+            return EsVisitante() || SesionActual_BLL.ObtenerInstancia().TienePermiso("CAR_GESTIONAR");
+        }
+
+        public Carrito_BE ObtenerCarrito()
+        {
+            if (EsVisitante())
+                return carritoVisitante;
             using (SGCPDbContext context = new SGCPDbContext())
             {
                 RepositorioCliente_DAL repo = new RepositorioCliente_DAL(context);
-                Carrito carrito = repo.ObtenerCarrito(repo.ObtenerPorUsuario(ClienteActual().Usuario.Id));
+                Carrito_BE carrito = repo.ObtenerCarrito(repo.ObtenerPorUsuario(ClienteActual().Usuario.Id));
                 repo.Guardar();
                 return carrito;
             }
@@ -25,56 +43,74 @@ namespace SGCP.BLL
 
         public ResultadoOperacion AgregarProducto(int idProducto, int cantidad)
         {
-            if (!SesionActual_BLL.ObtenerInstancia().TienePermiso("CAR_GESTIONAR"))
-                return ResultadoOperacion.Error("Debe iniciar sesión como comprador.");
+            if (!PuedeUsarCarrito())
+                return ResultadoOperacion.Error("No tiene permiso para usar el carrito.");
             if (cantidad <= 0)
                 return ResultadoOperacion.Error("La cantidad debe ser mayor a cero.");
 
             using (SGCPDbContext context = new SGCPDbContext())
             {
                 RepositorioCliente_DAL repoClientes = new RepositorioCliente_DAL(context);
-                Producto producto = new RepositorioProducto_DAL(context).ObtenerPorId(idProducto);
+                Producto_BE producto = new RepositorioProducto_DAL(context).ObtenerPorId(idProducto);
                 if (producto == null || !producto.EstaActivo())
                     return ResultadoOperacion.Error("El producto no está disponible.");
 
-                Carrito carrito = repoClientes.ObtenerCarrito(repoClientes.ObtenerPorUsuario(ClienteActual().Usuario.Id));
-                ItemCarrito existente = carrito.Items.FirstOrDefault(i => i.Producto.Id == idProducto);
+                Carrito_BE carrito = EsVisitante() ? carritoVisitante : repoClientes.ObtenerCarrito(repoClientes.ObtenerPorUsuario(ClienteActual().Usuario.Id));
+                ItemCarrito_BE existente = carrito.Items.FirstOrDefault(i => i.Producto.Id == idProducto);
                 int cantidadTotal = cantidad + (existente != null ? existente.Cantidad : 0);
                 if (cantidadTotal > producto.Stock.CantidadDisponible)
                     return ResultadoOperacion.Error("No hay stock suficiente. Disponible: " + producto.Stock.CantidadDisponible + " unidades.");
 
                 carrito.AgregarProducto(producto, cantidad);
-                repoClientes.Guardar();
+                if (!EsVisitante())
+                    repoClientes.Guardar();
                 return ResultadoOperacion.Ok("El producto fue agregado al carrito.");
             }
         }
 
-        public ResultadoOperacion ModificarCantidad(int idItem, int cantidad)
+        public ResultadoOperacion ModificarCantidad(int idProducto, int cantidad)
         {
+            if (!PuedeUsarCarrito())
+                return ResultadoOperacion.Error("No tiene permiso para usar el carrito.");
             if (cantidad <= 0)
                 return ResultadoOperacion.Error("La cantidad debe ser mayor a cero.");
             using (SGCPDbContext context = new SGCPDbContext())
             {
                 RepositorioCliente_DAL repo = new RepositorioCliente_DAL(context);
-                Carrito carrito = repo.ObtenerCarrito(repo.ObtenerPorUsuario(ClienteActual().Usuario.Id));
-                ItemCarrito item = carrito.Items.FirstOrDefault(i => i.Id == idItem);
+                Carrito_BE carrito = EsVisitante() ? carritoVisitante : repo.ObtenerCarrito(repo.ObtenerPorUsuario(ClienteActual().Usuario.Id));
+                ItemCarrito_BE item = carrito.Items.FirstOrDefault(i => i.Producto.Id == idProducto);
                 if (item == null)
                     return ResultadoOperacion.Error("El producto no está en el carrito.");
-                if (cantidad > item.Producto.Stock.CantidadDisponible)
-                    return ResultadoOperacion.Error("No hay stock suficiente. Disponible: " + item.Producto.Stock.CantidadDisponible + " unidades.");
+                // El stock se consulta de nuevo porque el carrito del visitante puede tener datos viejos
+                Producto_BE producto = new RepositorioProducto_DAL(context).ObtenerPorId(idProducto);
+                if (cantidad > producto.Stock.CantidadDisponible)
+                    return ResultadoOperacion.Error("No hay stock suficiente. Disponible: " + producto.Stock.CantidadDisponible + " unidades.");
                 carrito.ModificarCantidad(item, cantidad);
-                repo.Guardar();
+                if (!EsVisitante())
+                    repo.Guardar();
                 return ResultadoOperacion.Ok("Cantidad actualizada.");
             }
         }
 
-        public ResultadoOperacion QuitarItem(int idItem)
+        public ResultadoOperacion QuitarItem(int idProducto)
         {
+            if (!PuedeUsarCarrito())
+                return ResultadoOperacion.Error("No tiene permiso para usar el carrito.");
+            if (EsVisitante())
+            {
+                ItemCarrito_BE itemVisitante = carritoVisitante.Items.FirstOrDefault(i => i.Producto.Id == idProducto);
+                if (itemVisitante != null)
+                {
+                    carritoVisitante.Items.Remove(itemVisitante);
+                    carritoVisitante.CalcularTotal();
+                }
+                return ResultadoOperacion.Ok("Producto quitado del carrito.");
+            }
             using (SGCPDbContext context = new SGCPDbContext())
             {
                 RepositorioCliente_DAL repo = new RepositorioCliente_DAL(context);
-                Carrito carrito = repo.ObtenerCarrito(repo.ObtenerPorUsuario(ClienteActual().Usuario.Id));
-                ItemCarrito item = carrito.Items.FirstOrDefault(i => i.Id == idItem);
+                Carrito_BE carrito = repo.ObtenerCarrito(repo.ObtenerPorUsuario(ClienteActual().Usuario.Id));
+                ItemCarrito_BE item = carrito.Items.FirstOrDefault(i => i.Producto.Id == idProducto);
                 if (item == null)
                     return ResultadoOperacion.Error("El producto no está en el carrito.");
                 repo.QuitarItemCarrito(carrito, item);
@@ -85,18 +121,55 @@ namespace SGCP.BLL
 
         public ResultadoOperacion Vaciar()
         {
+            if (!PuedeUsarCarrito())
+                return ResultadoOperacion.Error("No tiene permiso para usar el carrito.");
+            if (EsVisitante())
+            {
+                carritoVisitante.Items.Clear();
+                carritoVisitante.CalcularTotal();
+                return ResultadoOperacion.Ok("El carrito fue vaciado.");
+            }
             using (SGCPDbContext context = new SGCPDbContext())
             {
                 RepositorioCliente_DAL repo = new RepositorioCliente_DAL(context);
-                Carrito carrito = repo.ObtenerCarrito(repo.ObtenerPorUsuario(ClienteActual().Usuario.Id));
+                Carrito_BE carrito = repo.ObtenerCarrito(repo.ObtenerPorUsuario(ClienteActual().Usuario.Id));
                 repo.VaciarCarrito(carrito);
                 repo.Guardar();
                 return ResultadoOperacion.Ok("El carrito fue vaciado.");
             }
         }
 
+        // Al iniciar sesión, lo que el visitante eligió pasa al carrito del comprador
+        public void TransferirCarritoVisitante()
+        {
+            if (EsVisitante() || carritoVisitante.Items.Count == 0)
+                return;
+            using (SGCPDbContext context = new SGCPDbContext())
+            {
+                RepositorioCliente_DAL repo = new RepositorioCliente_DAL(context);
+                RepositorioProducto_DAL repoProductos = new RepositorioProducto_DAL(context);
+                Carrito_BE carrito = repo.ObtenerCarrito(repo.ObtenerPorUsuario(ClienteActual().Usuario.Id));
+                foreach (ItemCarrito_BE itemVisitante in carritoVisitante.Items)
+                {
+                    Producto_BE producto = repoProductos.ObtenerPorId(itemVisitante.Producto.Id);
+                    if (producto == null || !producto.EstaActivo())
+                        continue;
+                    ItemCarrito_BE existente = carrito.Items.FirstOrDefault(i => i.Producto.Id == producto.Id);
+                    int yaTiene = existente != null ? existente.Cantidad : 0;
+                    int cantidad = Math.Min(itemVisitante.Cantidad, producto.Stock.CantidadDisponible - yaTiene);
+                    if (cantidad > 0)
+                        carrito.AgregarProducto(producto, cantidad);
+                }
+                repo.Guardar();
+            }
+            carritoVisitante.Items.Clear();
+            carritoVisitante.CalcularTotal();
+        }
+
         public ResultadoOperacion ConfirmarCompra()
         {
+            if (EsVisitante())
+                return ResultadoOperacion.Error("Para confirmar la compra debe iniciar sesión o registrarse.", RequiereLogin);
             if (!SesionActual_BLL.ObtenerInstancia().TienePermiso("CAR_GESTIONAR"))
                 return ResultadoOperacion.Error("Debe iniciar sesión como comprador.");
 
@@ -104,13 +177,13 @@ namespace SGCP.BLL
             {
                 RepositorioCliente_DAL repoClientes = new RepositorioCliente_DAL(context);
                 RepositorioVenta_DAL repoVentas = new RepositorioVenta_DAL(context);
-                Cliente cliente = repoClientes.ObtenerPorUsuario(ClienteActual().Usuario.Id);
-                Carrito carrito = repoClientes.ObtenerCarrito(cliente);
+                Cliente_BE cliente = repoClientes.ObtenerPorUsuario(ClienteActual().Usuario.Id);
+                Carrito_BE carrito = repoClientes.ObtenerCarrito(cliente);
 
                 if (carrito.Items.Count == 0)
                     return ResultadoOperacion.Error("El carrito está vacío.");
                 List<string> errores = new List<string>();
-                foreach (ItemCarrito item in carrito.Items)
+                foreach (ItemCarrito_BE item in carrito.Items)
                 {
                     if (!item.Producto.EstaActivo())
                         errores.Add(item.Producto.Nombre + " ya no está disponible.");
@@ -120,7 +193,7 @@ namespace SGCP.BLL
                 if (errores.Count > 0)
                     return ResultadoOperacion.Error(errores);
 
-                Venta venta = new Venta
+                Venta_BE venta = new Venta_BE
                 {
                     NumeroVenta = repoVentas.GenerarNumero(),
                     Fecha = DateTime.Now,
@@ -130,10 +203,10 @@ namespace SGCP.BLL
                     EstadoPago = repoVentas.ObtenerEstadoPago("PENDIENTE")
                 };
 
-                List<MovimientoStock> movimientos = new List<MovimientoStock>();
-                foreach (ItemCarrito item in carrito.Items)
+                List<MovimientoStock_BE> movimientos = new List<MovimientoStock_BE>();
+                foreach (ItemCarrito_BE item in carrito.Items)
                 {
-                    DetalleVenta detalle = new DetalleVenta
+                    DetalleVenta_BE detalle = new DetalleVenta_BE
                     {
                         Producto = item.Producto,
                         Cantidad = item.Cantidad,
@@ -148,7 +221,7 @@ namespace SGCP.BLL
                 venta.CalcularTotal();
                 venta.RecalcularSaldoPendiente();
 
-                CuentaCorriente cuenta = repoClientes.ObtenerCuenta(cliente);
+                CuentaCorriente_BE cuenta = repoClientes.ObtenerCuenta(cliente);
                 cuenta.RegistrarDebito(venta);
 
                 repoVentas.Agregar(venta);

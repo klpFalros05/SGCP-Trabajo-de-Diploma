@@ -12,7 +12,7 @@ namespace SGCP.DAL
             this.context = context;
         }
 
-        private IQueryable<Producto> ConsultaBase()
+        private IQueryable<Producto_BE> ConsultaBase()
         {
             return context.Productos
                 .Include(p => p.Categoria)
@@ -20,22 +20,22 @@ namespace SGCP.DAL
                 .Include(p => p.Stock);
         }
 
-        public List<Producto> Listar(string texto)
+        public List<Producto_BE> Listar(string texto)
         {
-            var consulta = ConsultaBase();
+            IQueryable<Producto_BE> consulta = ConsultaBase();
             if (!string.IsNullOrWhiteSpace(texto))
                 consulta = consulta.Where(p => p.Nombre.Contains(texto) || p.Codigo.Contains(texto));
             return consulta.OrderBy(p => p.Nombre).ToList();
         }
 
-        public List<Producto> ListarActivos()
+        public List<Producto_BE> ListarActivos()
         {
             return ConsultaBase().Where(p => p.EstadoProducto.Codigo == "ACTIVO").OrderBy(p => p.Nombre).ToList();
         }
 
-        public List<Producto> BuscarDisponibles(string texto, Categoria categoria)
+        public List<Producto_BE> BuscarDisponibles(string texto, Categoria_BE categoria)
         {
-            var consulta = ConsultaBase().Where(p => p.EstadoProducto.Codigo == "ACTIVO" && p.Stock.CantidadDisponible > 0);
+            IQueryable<Producto_BE> consulta = ConsultaBase().Where(p => p.EstadoProducto.Codigo == "ACTIVO" && p.Stock.CantidadDisponible > 0);
             if (!string.IsNullOrWhiteSpace(texto))
                 consulta = consulta.Where(p => p.Nombre.Contains(texto) || p.Descripcion.Contains(texto));
             if (categoria != null)
@@ -43,15 +43,15 @@ namespace SGCP.DAL
             return consulta.OrderBy(p => p.Nombre).ToList();
         }
 
-        public List<Producto> ListarBajoStock(Categoria categoria)
+        public List<Producto_BE> ListarBajoStock(Categoria_BE categoria)
         {
-            var consulta = ConsultaBase().Where(p => p.EstadoProducto.Codigo == "ACTIVO" && p.Stock.CantidadDisponible <= p.Stock.StockMinimo);
+            IQueryable<Producto_BE> consulta = ConsultaBase().Where(p => p.EstadoProducto.Codigo == "ACTIVO" && p.Stock.CantidadDisponible <= p.Stock.StockMinimo);
             if (categoria != null)
                 consulta = consulta.Where(p => p.Categoria.Id == categoria.Id);
             return consulta.OrderBy(p => p.Stock.CantidadDisponible).ToList();
         }
 
-        public Producto ObtenerPorId(int id)
+        public Producto_BE ObtenerPorId(int id)
         {
             return ConsultaBase().FirstOrDefault(p => p.Id == id);
         }
@@ -61,22 +61,22 @@ namespace SGCP.DAL
             return context.Productos.Any(p => p.Codigo == codigo && p.Id != idExcluir);
         }
 
-        public List<Categoria> ListarCategorias()
+        public List<Categoria_BE> ListarCategorias()
         {
             return context.Categorias.OrderBy(c => c.Nombre).ToList();
         }
 
-        public Categoria ObtenerCategoria(int id)
+        public Categoria_BE ObtenerCategoria(int id)
         {
             return context.Categorias.FirstOrDefault(c => c.Id == id);
         }
 
-        public EstadoProducto ObtenerEstado(string codigo)
+        public EstadoProducto_BE ObtenerEstado(string codigo)
         {
             return context.EstadosProducto.FirstOrDefault(e => e.Codigo == codigo);
         }
 
-        public void Agregar(Producto producto)
+        public void Agregar(Producto_BE producto)
         {
             context.Productos.Add(producto);
         }

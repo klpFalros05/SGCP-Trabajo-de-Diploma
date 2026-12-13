@@ -8,8 +8,10 @@ namespace SGCP.UI
         private Panel panelMenu;
         private Panel panelContenido;
         private Button btnCarrito;
-        private Button botonActivo;
         private int posicionMenu = 15;
+
+        private Panel encabezado;
+        private Label lblUsuario;
 
         public FrmPrincipalComprador_UI()
         {
@@ -18,7 +20,6 @@ namespace SGCP.UI
             StartPosition = FormStartPosition.CenterScreen;
             WindowState = FormWindowState.Maximized;
             Font = new Font("Segoe UI", 9F);
-            Cliente cliente = SesionActual_BLL.ObtenerInstancia().ObtenerCliente();
 
             panelContenido = new Panel { Dock = DockStyle.Fill, BackColor = Controles_UI.ColorFondo, AutoScroll = true };
             Controls.Add(panelContenido);
@@ -26,33 +27,69 @@ namespace SGCP.UI
             panelMenu = new Panel { Dock = DockStyle.Left, Width = 190, BackColor = Color.White, BorderStyle = BorderStyle.FixedSingle };
             Controls.Add(panelMenu);
 
-            Panel encabezado = new Panel { Dock = DockStyle.Top, Height = 56, Width = 1300, BackColor = Color.White };
+            encabezado = new Panel { Dock = DockStyle.Top, Height = 56, Width = 1300, BackColor = Color.White };
             encabezado.Controls.Add(new Label { Text = "SGCP - Perfumería", Font = new Font("Segoe UI", 14F, FontStyle.Bold), ForeColor = Controles_UI.ColorPrimario, Location = new Point(20, 14), AutoSize = true });
             btnCarrito = new Button { Text = "Mi carrito", Size = new Size(130, 32), FlatStyle = FlatStyle.Flat, Anchor = AnchorStyles.Top | AnchorStyles.Right };
             btnCarrito.Location = new Point(encabezado.Width - 340, 12);
             btnCarrito.Click += (s, e) => AbrirPantalla(new FrmCarrito_UI(this));
             encabezado.Controls.Add(btnCarrito);
-            Label lblUsuario = new Label { Text = cliente != null ? cliente.Nombre + " " + cliente.Apellido : "", AutoSize = true, ForeColor = Color.DimGray, Anchor = AnchorStyles.Top | AnchorStyles.Right };
+            lblUsuario = new Label { AutoSize = true, ForeColor = Color.DimGray, Anchor = AnchorStyles.Top | AnchorStyles.Right };
             lblUsuario.Location = new Point(encabezado.Width - 195, 20);
             encabezado.Controls.Add(lblUsuario);
             Controls.Add(encabezado);
 
+            ActualizarSesion();
+            AbrirPantalla(new FrmCatalogo_UI(this));
+        }
+
+        // Arma el menú según quién está usando el sistema: un visitante o un comprador con sesión
+        public void ActualizarSesion()
+        {
+            Cliente_BE cliente = SesionActual_BLL.ObtenerInstancia().ObtenerCliente();
+            MostrarUsuario();
+            panelMenu.Controls.Clear();
+            posicionMenu = 15;
+
             AgregarBoton("Catálogo", () => new FrmCatalogo_UI(this));
             AgregarBoton("Carrito", () => new FrmCarrito_UI(this));
-            AgregarBoton("Mis compras", () => new FrmMisCompras_UI(this));
-            AgregarBoton("Mi cuenta corriente", () => new FrmCuentaCorriente_UI());
+            if (cliente != null)
+            {
+                AgregarBoton("Mis compras", () => new FrmMisCompras_UI(this));
+                AgregarBoton("Mi cuenta corriente", () => new FrmCuentaCorriente_UI());
+                AgregarBoton("Mis datos", () => new FrmMisDatos_UI(this));
+            }
 
-            Button btnSalir = new Button { Text = "Cerrar sesión", Dock = DockStyle.Bottom, Height = 45, FlatStyle = FlatStyle.Flat };
-            btnSalir.FlatAppearance.BorderSize = 0;
+            Button btnSalir = BotonInferior(cliente != null ? "Cerrar sesión" : "Iniciar sesión / Registrarse");
             btnSalir.Click += (s, e) =>
             {
-                new AuthenticationService_BLL().Logout();
+                if (SesionActual_BLL.ObtenerInstancia().EstaIniciada())
+                    new AuthenticationService_BLL().Logout();
                 DialogResult = DialogResult.Retry;
             };
-            panelMenu.Controls.Add(btnSalir);
-
+            if (cliente != null)
+            {
+                Button btnClave = BotonInferior("Cambiar contraseña");
+                btnClave.Click += (s, e) =>
+                {
+                    using (FrmCambiarClave_UI cambiar = new FrmCambiarClave_UI())
+                        cambiar.ShowDialog(this);
+                };
+            }
             ActualizarCarrito();
-            AbrirPantalla(new FrmCatalogo_UI(this));
+        }
+
+        public void MostrarUsuario()
+        {
+            Cliente_BE cliente = SesionActual_BLL.ObtenerInstancia().ObtenerCliente();
+            lblUsuario.Text = cliente != null ? cliente.Nombre + " " + cliente.Apellido : "Visitante";
+        }
+
+        private Button BotonInferior(string texto)
+        {
+            Button btn = new Button { Text = texto, Dock = DockStyle.Bottom, Height = 45, FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand };
+            btn.FlatAppearance.BorderSize = 0;
+            panelMenu.Controls.Add(btn);
+            return btn;
         }
 
         private void AgregarBoton(string texto, Func<Form> crearPantalla)
@@ -76,7 +113,7 @@ namespace SGCP.UI
 
         public void ActualizarCarrito()
         {
-            Carrito carrito = new CtrlCarrito_BLL().ObtenerCarrito();
+            Carrito_BE carrito = new CtrlCarrito_BLL().ObtenerCarrito();
             btnCarrito.Text = "Mi carrito (" + carrito.CantidadProductos() + ")";
         }
 
@@ -105,6 +142,8 @@ namespace SGCP.UI
                 texto = "Carrito";
             else if (pantalla is FrmCuentaCorriente_UI)
                 texto = "Mi cuenta corriente";
+            else if (pantalla is FrmMisDatos_UI)
+                texto = "Mis datos";
             foreach (Control c in panelMenu.Controls)
             {
                 if (c is Button btn && btn.Tag != null)

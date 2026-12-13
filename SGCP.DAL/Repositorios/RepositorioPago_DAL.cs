@@ -11,17 +11,17 @@ namespace SGCP.DAL
             this.context = context;
         }
 
-        public List<MedioPago> ListarMediosHabilitados()
+        public List<MedioPago_BE> ListarMediosHabilitados()
         {
             return context.MediosPago.Where(m => m.Activo).ToList();
         }
 
-        public MedioPago ObtenerMedio(int id)
+        public MedioPago_BE ObtenerMedio(int id)
         {
             return context.MediosPago.FirstOrDefault(m => m.Id == id);
         }
 
-        public void Agregar(Pago pago)
+        public void Agregar(Pago_BE pago)
         {
             context.Pagos.Add(pago);
         }

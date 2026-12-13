@@ -10,4 +10,7 @@
   <ItemGroup>
     <ProjectReference Include="..\SGCP.BE\SGCP.BE.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Scripts\*.sql" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
 </Project>

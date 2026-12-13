@@ -12,7 +12,7 @@ namespace SGCP.DAL
             this.context = context;
         }
 
-        private IQueryable<Venta> ConsultaBase()
+        private IQueryable<Venta_BE> ConsultaBase()
         {
             return context.Ventas
                 .Include(v => v.Cliente)
@@ -22,30 +22,30 @@ namespace SGCP.DAL
                 .Include(v => v.Pagos).ThenInclude(p => p.MedioPago);
         }
 
-        public List<Venta> Consultar(DateTime desde, DateTime hasta, EstadoVenta estado)
+        public List<Venta_BE> Consultar(DateTime desde, DateTime hasta, EstadoVenta_BE estado)
         {
             DateTime hastaFin = hasta.Date.AddDays(1);
-            var consulta = ConsultaBase().Where(v => v.Fecha >= desde.Date && v.Fecha < hastaFin);
+            IQueryable<Venta_BE> consulta = ConsultaBase().Where(v => v.Fecha >= desde.Date && v.Fecha < hastaFin);
             if (estado != null)
                 consulta = consulta.Where(v => v.EstadoVenta.Id == estado.Id);
             return consulta.OrderByDescending(v => v.Fecha).ToList();
         }
 
-        public List<Venta> ListarPorCliente(Cliente cliente, DateTime desde, DateTime hasta, EstadoPago estado)
+        public List<Venta_BE> ListarPorCliente(Cliente_BE cliente, DateTime desde, DateTime hasta, EstadoPago_BE estado)
         {
             DateTime hastaFin = hasta.Date.AddDays(1);
-            var consulta = ConsultaBase().Where(v => v.Cliente.Id == cliente.Id && v.Fecha >= desde.Date && v.Fecha < hastaFin);
+            IQueryable<Venta_BE> consulta = ConsultaBase().Where(v => v.Cliente.Id == cliente.Id && v.Fecha >= desde.Date && v.Fecha < hastaFin);
             if (estado != null)
                 consulta = consulta.Where(v => v.EstadoPago.Id == estado.Id);
             return consulta.OrderByDescending(v => v.Fecha).ToList();
         }
 
-        public List<Venta> ListarTodas()
+        public List<Venta_BE> ListarTodas()
         {
             return ConsultaBase().ToList();
         }
 
-        public Venta ObtenerPorNumero(string numero)
+        public Venta_BE ObtenerPorNumero(string numero)
         {
             return ConsultaBase().FirstOrDefault(v => v.NumeroVenta == numero);
         }
@@ -56,27 +56,27 @@ namespace SGCP.DAL
             return "V-" + cantidad.ToString("00000");
         }
 
-        public List<EstadoVenta> ListarEstadosVenta()
+        public List<EstadoVenta_BE> ListarEstadosVenta()
         {
             return context.EstadosVenta.ToList();
         }
 
-        public List<EstadoPago> ListarEstadosPago()
+        public List<EstadoPago_BE> ListarEstadosPago()
         {
             return context.EstadosPago.ToList();
         }
 
-        public EstadoVenta ObtenerEstadoVenta(string codigo)
+        public EstadoVenta_BE ObtenerEstadoVenta(string codigo)
         {
             return context.EstadosVenta.FirstOrDefault(e => e.Codigo == codigo);
         }
 
-        public EstadoPago ObtenerEstadoPago(string codigo)
+        public EstadoPago_BE ObtenerEstadoPago(string codigo)
         {
             return context.EstadosPago.FirstOrDefault(e => e.Codigo == codigo);
         }
 
-        public void Agregar(Venta venta)
+        public void Agregar(Venta_BE venta)
         {
             context.Ventas.Add(venta);
         }

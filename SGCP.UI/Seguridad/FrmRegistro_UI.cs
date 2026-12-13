@@ -35,6 +35,7 @@ namespace SGCP.UI
             Controles_UI.Etiqueta(this, "Repetir contraseña *", 250, 195);
             txtRepetir = Controles_UI.Texto(this, 250, 215, 200);
             txtRepetir.UseSystemPasswordChar = true;
+            Controles_UI.Etiqueta(this, "Mínimo 8 caracteres, con letras y números.", 30, 242).ForeColor = Color.Gray;
 
             Button btnRegistrar = Controles_UI.Boton(this, "Registrarme", 320, 280, 130, Controles_UI.ColorPrimario);
             Button btnCancelar = Controles_UI.Boton(this, "Cancelar", 200, 280, 110);

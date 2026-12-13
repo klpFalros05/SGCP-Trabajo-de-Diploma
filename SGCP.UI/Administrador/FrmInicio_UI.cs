@@ -15,9 +15,9 @@ namespace SGCP.UI
 
         private void CargarResumen()
         {
-            List<Producto> productos = new CtrlProducto_BLL().ListarProductosActivos();
+            List<Producto_BE> productos = new CtrlProducto_BLL().ListarProductosActivos();
             int bajoStock = productos.Count(p => p.TieneBajoStock());
-            List<OrdenCompra> ordenes = new CtrlOrdenCompra_BLL().ConsultarOrdenes(null, null, DateTime.Today.AddYears(-5), DateTime.Today);
+            List<OrdenCompra_BE> ordenes = new CtrlOrdenCompra_BLL().ConsultarOrdenes(null, null, DateTime.Today.AddYears(-5), DateTime.Today);
             int abiertas = ordenes.Count(o => !o.EstadoOrdenCompra.EsCerrada());
             DateTime inicioMes = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
             decimal ventasMes = new CtrlVenta_BLL().ConsultarVentas(inicioMes, DateTime.Today, null).Sum(v => v.Total);
