@@ -35,7 +35,11 @@ namespace SGCP.BLL
             {
                 IReportExporter_BLL exportador = fabricaExportadores.Create(formato);
                 if (!exportador.Export(resultado, grafico, ruta))
-                    return ResultadoOperacion.Error("No se encontró la impresora \"Microsoft Print to PDF\" en esta computadora.");
+                {
+                    if (formato == FormatoExportacion.PDF)
+                        return ResultadoOperacion.Error("No se encontró la impresora \"Microsoft Print to PDF\" en esta computadora." + Environment.NewLine + "Se puede activar en Windows desde \"Activar o desactivar las características de Windows\", o exportar a Excel.");
+                    return ResultadoOperacion.Error("No se pudo generar el archivo.");
+                }
                 return ResultadoOperacion.Ok("El reporte fue exportado correctamente.");
             }
             catch (Exception ex)

@@ -58,7 +58,7 @@ namespace SGCP.BLL
                 Carrito_BE carrito = EsVisitante() ? carritoVisitante : repoClientes.ObtenerCarrito(repoClientes.ObtenerPorUsuario(ClienteActual().Usuario.Id));
                 ItemCarrito_BE existente = carrito.Items.FirstOrDefault(i => i.Producto.Id == idProducto);
                 int cantidadTotal = cantidad + (existente != null ? existente.Cantidad : 0);
-                if (cantidadTotal > producto.Stock.CantidadDisponible)
+                if (!producto.Stock.TieneDisponible(cantidadTotal))
                     return ResultadoOperacion.Error("No hay stock suficiente. Disponible: " + producto.Stock.CantidadDisponible + " unidades.");
 
                 carrito.AgregarProducto(producto, cantidad);
@@ -83,7 +83,7 @@ namespace SGCP.BLL
                     return ResultadoOperacion.Error("El producto no está en el carrito.");
                 // El stock se consulta de nuevo porque el carrito del visitante puede tener datos viejos
                 Producto_BE producto = new RepositorioProducto_DAL(context).ObtenerPorId(idProducto);
-                if (cantidad > producto.Stock.CantidadDisponible)
+                if (!producto.Stock.TieneDisponible(cantidad))
                     return ResultadoOperacion.Error("No hay stock suficiente. Disponible: " + producto.Stock.CantidadDisponible + " unidades.");
                 carrito.ModificarCantidad(item, cantidad);
                 if (!EsVisitante())
@@ -187,7 +187,7 @@ namespace SGCP.BLL
                 {
                     if (!item.Producto.EstaActivo())
                         errores.Add(item.Producto.Nombre + " ya no está disponible.");
-                    else if (item.Cantidad > item.Producto.Stock.CantidadDisponible)
+                    else if (!item.Producto.Stock.TieneDisponible(item.Cantidad))
                         errores.Add(item.Producto.Nombre + ": stock insuficiente (disponible " + item.Producto.Stock.CantidadDisponible + ").");
                 }
                 if (errores.Count > 0)
@@ -227,7 +227,13 @@ namespace SGCP.BLL
                 repoVentas.Agregar(venta);
                 new RepositorioMovimientoStock_DAL(context).AgregarMovimientos(movimientos);
                 repoClientes.VaciarCarrito(carrito);
-                repoVentas.Guardar();
+                ResultadoGuardado guardado = repoVentas.Guardar();
+                if (guardado == ResultadoGuardado.DatosDesactualizados)
+                    return ResultadoOperacion.Error("Otro usuario modificó el stock de un producto o tu cuenta corriente mientras confirmabas la compra." + Environment.NewLine + "No se registró nada: revisá el carrito e intentá nuevamente.");
+                if (guardado == ResultadoGuardado.Duplicado)
+                    return ResultadoOperacion.Error("Se confirmó otra compra al mismo tiempo y el número de venta se repitió." + Environment.NewLine + "No se registró nada: intentá nuevamente.");
+                if (guardado == ResultadoGuardado.Error)
+                    return ResultadoOperacion.Error("No fue posible registrar la compra. No se guardó ningún cambio.");
                 return ResultadoOperacion.Ok("Compra " + venta.NumeroVenta + " confirmada por " + venta.Total.ToString("C2") + ".", venta);
             }
         }

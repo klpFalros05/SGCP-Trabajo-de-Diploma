@@ -80,7 +80,11 @@ namespace SGCP.BLL
                 cuenta.RegistrarCredito(pago);
 
                 repoPagos.Agregar(pago);
-                repoPagos.Guardar();
+                ResultadoGuardado guardado = repoPagos.Guardar();
+                if (guardado == ResultadoGuardado.DatosDesactualizados)
+                    return ResultadoOperacion.Error("Se registró otro pago sobre esta compra o tu cuenta corriente cambió mientras pagabas." + Environment.NewLine + "No se registró el pago: volvé a consultar el saldo e intentá nuevamente.");
+                if (guardado != ResultadoGuardado.Correcto)
+                    return ResultadoOperacion.Error("No fue posible registrar el pago. No se guardó ningún cambio.");
                 return ResultadoOperacion.Ok("Pago registrado correctamente." + Environment.NewLine +
                     "Estado de la compra: " + venta.EstadoPago.Nombre + Environment.NewLine +
                     "Saldo pendiente: " + venta.SaldoPendiente.ToString("C2"));

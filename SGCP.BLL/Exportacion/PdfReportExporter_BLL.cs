@@ -41,8 +41,11 @@ namespace SGCP.BLL
 
             if (filaActual == 0)
             {
-                g.DrawString("SGCP - " + resultado.Titulo, titulo, Brushes.Black, izquierda, y);
-                y += 30;
+                // El título puede ocupar más de una línea si el reporte tiene filtros
+                string textoTitulo = "SGCP - " + resultado.Titulo;
+                SizeF tamanio = g.MeasureString(textoTitulo, titulo, ancho);
+                g.DrawString(textoTitulo, titulo, Brushes.Black, new RectangleF(izquierda, y, ancho, tamanio.Height));
+                y += (int)tamanio.Height + 5;
                 g.DrawString("Generado: " + resultado.FechaGeneracion.ToString("dd/MM/yyyy HH:mm"), normal, Brushes.Gray, izquierda, y);
                 y += 25;
                 if (grafico != null)

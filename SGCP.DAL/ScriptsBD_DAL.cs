@@ -22,6 +22,13 @@ namespace SGCP.DAL
             }
         }
 
+        // Actualiza una base creada con una versión anterior (el script se puede ejecutar varias veces)
+        public static void EjecutarActualizacion(SGCPDbContext context)
+        {
+            foreach (string lote in SepararLotes(LeerScript("04_actualizacion_v3.sql")))
+                context.Database.ExecuteSqlRaw(lote);
+        }
+
         private static string LeerScript(string nombre)
         {
             using (Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(nombre))

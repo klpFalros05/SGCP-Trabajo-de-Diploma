@@ -13,7 +13,8 @@ CÓMO EJECUTARLO
    (por ejemplo "localhost" o "NOMBRE-PC\SQLEXPRESS"), reemplazá lo que va después de Server=.
 3. Dejar SGCP.UI como proyecto de inicio (clic derecho > Establecer como proyecto de inicio).
 4. Presionar F5. La primera vez Visual Studio descarga los paquetes NuGet
-   (Entity Framework Core y ClosedXML) y el programa crea la base SGCP con datos de ejemplo.
+   (Entity Framework Core, ClosedXML y BCrypt.Net-Next) y el programa crea la base SGCP
+   con datos de ejemplo.
 5. En SQL Server Management Studio se puede ver la base "SGCP" con todas las tablas T_...
 
 El ejecutable queda en SGCP.UI\bin\Debug\net8.0-windows\SGCP.exe
@@ -22,10 +23,10 @@ USUARIOS DE PRUEBA
 - admin    / admin123      grupo Administrador (incluye los grupos Ventas y reportes, Abastecimiento y Seguridad)
 - vendedor / Venta2026     grupo Ventas y reportes
 - deposito / Deposito2026  grupo Abastecimiento
-- jperez   / 1234          Comprador (también se puede usar juan.perez@mail.com)
-- mlopez   / 1234          Comprador
+- jperez   / Compra2026    Comprador (también se puede usar juan.perez@mail.com)
+- mlopez   / Compra2026    Comprador
 También se puede crear un comprador nuevo desde "Registrate" en el login (contraseña de 8 caracteres
-o más, con letras y números), o entrar como visitante con "Ver catálogo sin iniciar sesión":
+a 72 bytes, con letras y números), o entrar como visitante con "Ver catálogo sin iniciar sesión":
 el visitante arma el carrito y recién al confirmar la compra se le pide iniciar sesión.
 
 MODIFICAR DATOS
@@ -34,6 +35,12 @@ MODIFICAR DATOS
   Ventas y reportes > Clientes (permiso "Gestionar clientes", CLI_GESTIONAR).
   Si la base ya existía, el permiso se agrega solo al grupo "Ventas y reportes" al iniciar.
 
+CONTRASEÑAS (BCrypt)
+Las contraseñas se guardan con BCrypt (paquete BCrypt.Net-Next, factor de trabajo 12): cada hash
+incluye un salt aleatorio, por eso dos usuarios con la misma clave tienen hashes distintos.
+Las bases de versiones anteriores tenían hashes SHA-256: se siguen aceptando y, en el primer
+inicio de sesión correcto de cada usuario, su hash se reemplaza automáticamente por uno BCrypt.
+
 Al tercer intento fallido el usuario queda bloqueado. Se desbloquea con "¿Olvidaste tu contraseña?"
 o desde Seguridad > Usuarios > Resetear clave (ingresando con admin).
 
@@ -41,6 +48,22 @@ BASE DE DATOS
 Si en la PC ya existe una base SGCP de una versión anterior del programa, al iniciar se avisa
 y se ofrece recrearla con los datos de ejemplo. Para volver a empezar en cualquier momento,
 borrar la base SGCP desde Management Studio y ejecutar el programa de nuevo.
+
+ACTUALIZAR UNA BASE EXISTENTE A LA VERSIÓN 3 (13/12/2026) - sin perder datos
+Al iniciar, el programa ejecuta solo SGCP.DAL\Scripts\04_actualizacion_v3.sql, que:
+  1. hace un resguardo previo (SGCP_antes_v3_fecha.bak, en la carpeta de resguardos
+     predeterminada de SQL Server, por ejemplo C:\Program Files\Microsoft SQL Server\
+     MSSQL16.SQLEXPRESS\MSSQL\Backup);
+  2. agrega las columnas de control de concurrencia STO_VERSION, VEN_VERSION y CCO_VERSION;
+  3. cambia la clave de jperez y mlopez de "1234" a "Compra2026" (solo si nunca la cambiaron).
+El script se puede ejecutar varias veces sin repetir cambios. También se puede ejecutar a mano
+en Management Studio con la base SGCP seleccionada. Antes de actualizar se recomienda además
+hacer un resguardo desde Seguridad > Resguardo.
+
+CONTROL DE CONCURRENCIA
+Las tablas T_ORDEN_COMPRA, T_STOCK, T_VENTA y T_CUENTA_CORRIENTE tienen una columna ROWVERSION.
+Si dos usuarios modifican el mismo stock, la misma venta o la misma cuenta corriente al mismo
+tiempo, el segundo recibe un aviso y su operación no se guarda (nada queda a medias).
 Al crearse la base también se crean las tablas, triggers y procedimientos de auditoría
 (scripts en SGCP.DAL\Scripts).
 
@@ -63,9 +86,9 @@ una vez Scripts_Resguardo\preparar_carpetas.bat como administrador, o usar el bo
 la carpeta Scripts_Resguardo (ver LEEME_RESGUARDO.txt).
 
 PRUEBAS UNITARIAS
-El proyecto SGCP.Tests (MSTest) prueba las reglas del dominio: stock, recepción de órdenes de
-compra, pagos, permisos (Composite), bloqueo de usuarios, política de contraseñas y datos
-de los clientes.
+El proyecto SGCP.Tests (MSTest, 48 pruebas) prueba las reglas del dominio: stock, recepción de
+órdenes de compra, pagos, permisos (Composite), bloqueo de usuarios, contraseñas con BCrypt
+(incluida la migración de SHA-256), filtros del reporte de ventas y datos de los clientes.
 En Visual Studio: menú Prueba > Ejecutar todas las pruebas.
 
 ESTRUCTURA (arquitectura en capas)
@@ -91,10 +114,18 @@ SEGURIDAD Y AUDITORÍA
 - Resguardo: SGCP.BLL\Controladores\CtrlResguardo_BLL.cs y Scripts_Resguardo
 
 CASOS DE USO CORE
-- CU11 Registrar recepción de mercadería (Franco): SGCP.BLL\Controladores\CtrlRecepcion_BLL.cs
+- RF05 Generar reportes básicos (Franco, 1ra iteración): SGCP.BLL\Controladores\CtrlReporte_BLL.cs
+  y SGCP.UI\Administrador\FrmReportes_UI.cs. El reporte de ventas filtra por fecha, producto,
+  categoría y estado de venta (combinables). Con producto o categoría, las unidades y el importe
+  corresponden solo a esos productos; la columna "Total venta" muestra el total completo.
+- RF11 Registrar recepción de mercadería (Franco, 2da iteración): SGCP.BLL\Controladores\CtrlRecepcion_BLL.cs
   y SGCP.UI\Administrador\FrmRecepcion_UI.cs
-- RF14 Registrar pago de una compra (Máximo): SGCP.BLL\Controladores\CtrlCompra_BLL.cs
+- RF08 Confirmar compra (Máximo, 1ra iteración): SGCP.BLL\Controladores\CtrlCarrito_BLL.cs
+  y SGCP.UI\Comprador\FrmCarrito_UI.cs
+- RF14 Registrar pago de una compra (Máximo, 2da iteración): SGCP.BLL\Controladores\CtrlCompra_BLL.cs
   y SGCP.UI\Comprador\FrmRegistrarPago_UI.cs
 
 EXPORTAR A PDF
 Usa la impresora "Microsoft Print to PDF" que viene instalada en Windows 10 y 11.
+Si no está, el sistema lo informa; se activa desde "Activar o desactivar las características
+de Windows" > "Microsoft Print to PDF". La exportación a Excel no la necesita.

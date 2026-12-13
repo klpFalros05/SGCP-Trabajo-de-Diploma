@@ -81,9 +81,9 @@ namespace SGCP.DAL
             context.Ventas.Add(venta);
         }
 
-        public void Guardar()
+        public ResultadoGuardado Guardar()
         {
-            context.SaveChanges();
+            return context.GuardarControlado();
         }
     }
 }

@@ -70,11 +70,14 @@ namespace SGCP.Tests
         public void Usuario_ClaveTemporalObligaACambiarla()
         {
             Usuario_BE usuario = new Usuario_BE();
-            usuario.EstablecerClaveTemporal(Encriptador_BLL.Hashear("Temp1234"));
+            string temporal = Encriptador_BLL.GenerarClaveTemporal();
+            usuario.EstablecerClaveTemporal(Encriptador_BLL.Hashear(temporal));
             Assert.IsTrue(usuario.DebeCambiarClave);
-            Assert.IsTrue(usuario.VerificarClave(Encriptador_BLL.Hashear("Temp1234")));
+            Assert.IsTrue(Encriptador_BLL.Verificar(temporal, usuario.PasswordHash));
             usuario.CambiarClave(Encriptador_BLL.Hashear("Nueva2026"));
             Assert.IsFalse(usuario.DebeCambiarClave);
+            Assert.IsTrue(Encriptador_BLL.Verificar("Nueva2026", usuario.PasswordHash));
+            Assert.IsFalse(Encriptador_BLL.Verificar(temporal, usuario.PasswordHash));
         }
 
         [TestMethod]
@@ -94,12 +97,59 @@ namespace SGCP.Tests
         }
 
         [TestMethod]
-        public void Hashear_NoGuardaLaClaveEnTextoPlano()
+        public void Hashear_GeneraHashBCryptConSaltDistintoCadaVez()
         {
-            string hash = Encriptador_BLL.Hashear("admin123");
-            Assert.AreEqual(64, hash.Length);
-            Assert.AreNotEqual("admin123", hash);
-            Assert.AreEqual(hash, Encriptador_BLL.Hashear("admin123"));
+            string hash1 = Encriptador_BLL.Hashear("admin123");
+            string hash2 = Encriptador_BLL.Hashear("admin123");
+            Assert.IsTrue(hash1.StartsWith("$2"));
+            Assert.IsTrue(hash1.Contains("$12$"));      // factor de trabajo 12
+            Assert.AreEqual(60, hash1.Length);
+            Assert.AreNotEqual(hash1, hash2);           // el salt es aleatorio
+            Assert.IsTrue(Encriptador_BLL.Verificar("admin123", hash1));
+            Assert.IsTrue(Encriptador_BLL.Verificar("admin123", hash2));
+        }
+
+        [TestMethod]
+        public void Verificar_RechazaClaveIncorrectaOHashInvalido()
+        {
+            string hash = Encriptador_BLL.Hashear("Perfume2026");
+            Assert.IsFalse(Encriptador_BLL.Verificar("perfume2026", hash));
+            Assert.IsFalse(Encriptador_BLL.Verificar("", hash));
+            Assert.IsFalse(Encriptador_BLL.Verificar("Perfume2026", "esto-no-es-un-hash"));
+        }
+
+        // Hash SHA-256 de "admin123" guardado por la versión anterior del sistema
+        [TestMethod]
+        public void Verificar_AceptaHashSha256AnteriorYPideMigrarlo()
+        {
+            const string hashAnterior = "240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9";
+            Assert.IsTrue(Encriptador_BLL.EsHashAnterior(hashAnterior));
+            Assert.IsTrue(Encriptador_BLL.Verificar("admin123", hashAnterior));
+            Assert.IsFalse(Encriptador_BLL.Verificar("admin124", hashAnterior));
+            Assert.IsTrue(Encriptador_BLL.NecesitaActualizarse(hashAnterior));
+
+            string hashNuevo = Encriptador_BLL.Hashear("admin123");
+            Assert.IsFalse(Encriptador_BLL.EsHashAnterior(hashNuevo));
+            Assert.IsFalse(Encriptador_BLL.NecesitaActualizarse(hashNuevo));
+        }
+
+        [TestMethod]
+        public void Hashear_RechazaClavesDeMasDe72Bytes()
+        {
+            string clave = new string('ñ', 40) + "1";   // 41 caracteres pero 81 bytes en UTF-8
+            Assert.IsFalse(Encriptador_BLL.EsClaveSegura(clave));
+            Assert.ThrowsException<ArgumentException>(() => Encriptador_BLL.Hashear(clave));
+            Assert.IsFalse(Encriptador_BLL.Verificar(clave, Encriptador_BLL.Hashear("admin123")));
+        }
+
+        [TestMethod]
+        public void ValidarCambioClave_DetectaLosErroresSinUsarLaBase()
+        {
+            Assert.AreEqual(0, AuthenticationService_BLL.ValidarCambioClave("Actual2026", "Nueva2026", "Nueva2026").Count);
+            Assert.AreEqual(1, AuthenticationService_BLL.ValidarCambioClave("Actual2026", "Nueva2026", "Otra2026").Count);
+            Assert.AreEqual(1, AuthenticationService_BLL.ValidarCambioClave("Actual2026", "corta1", "corta1").Count);
+            Assert.AreEqual(1, AuthenticationService_BLL.ValidarCambioClave("Actual2026", "Actual2026", "Actual2026").Count);
+            Assert.AreEqual(1, AuthenticationService_BLL.ValidarCambioClave("", "Nueva2026", "Nueva2026").Count);
         }
     }
 }

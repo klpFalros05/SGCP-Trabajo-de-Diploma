@@ -19,9 +19,10 @@ namespace SGCP.BE
             return EstadoUsuario != null && EstadoUsuario.Nombre == "Activo";
         }
 
-        public bool VerificarClave(string hash)
+        // Reemplaza el hash sin cambiar el resto de los datos (migración de SHA-256 a BCrypt)
+        public void ActualizarHash(string hash)
         {
-            return PasswordHash == hash;
+            PasswordHash = hash;
         }
 
         // Devuelve true si con este intento el usuario debe quedar bloqueado

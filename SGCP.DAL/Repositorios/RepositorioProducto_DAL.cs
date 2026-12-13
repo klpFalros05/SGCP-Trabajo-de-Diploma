@@ -85,5 +85,10 @@ namespace SGCP.DAL
         {
             context.SaveChanges();
         }
+
+        public ResultadoGuardado GuardarControlado()
+        {
+            return context.GuardarControlado();
+        }
     }
 }

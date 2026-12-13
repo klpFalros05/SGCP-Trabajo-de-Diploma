@@ -9,27 +9,53 @@ namespace SGCP.BLL
         {
             List<Venta_BE> ventas;
             using (SGCPDbContext context = new SGCPDbContext())
-                ventas = new RepositorioVenta_DAL(context).Consultar(filtros.FechaDesde, filtros.FechaHasta, null);
+                ventas = new RepositorioVenta_DAL(context).Consultar(filtros.FechaDesde, filtros.FechaHasta, filtros.EstadoVenta);
+            return ArmarResultado(ventas, filtros);
+        }
 
-            if (filtros.Categoria != null)
-                ventas = ventas.Where(v => v.Detalles.Any(d => d.Producto.Categoria.Id == filtros.Categoria.Id)).ToList();
-
+        // Arma la tabla y el gráfico a partir de las ventas ya consultadas (se puede probar sin base de datos).
+        // Si se filtra por producto o categoría, se muestran las ventas que contienen esos productos y
+        // las unidades e importes corresponden solo a esos productos; la columna "Total venta" muestra el total completo.
+        public ResultadoReporte_BE ArmarResultado(List<Venta_BE> ventas, FiltroReporte_BE filtros)
+        {
             ResultadoReporte_BE resultado = new ResultadoReporte_BE { Titulo = "Reporte de ventas", Tipo = TipoReporte.Ventas, TipoGrafico = TipoGrafico.Barras };
+            if (filtros.FiltraPorProductos())
+                resultado.Titulo = "Reporte de ventas (importes de los productos filtrados)";
             resultado.Tabla.Columns.Add("Número", typeof(string));
             resultado.Tabla.Columns.Add("Fecha", typeof(DateTime));
             resultado.Tabla.Columns.Add("Cliente", typeof(string));
-            resultado.Tabla.Columns.Add("Productos", typeof(int));
-            resultado.Tabla.Columns.Add("Total", typeof(decimal));
             resultado.Tabla.Columns.Add("Estado", typeof(string));
-            foreach (Venta_BE v in ventas.OrderBy(v => v.Fecha))
-                resultado.Tabla.Rows.Add(v.NumeroVenta, v.Fecha, v.Cliente.ToString(), v.Detalles.Sum(d => d.Cantidad), v.Total, v.EstadoVenta.Nombre);
+            resultado.Tabla.Columns.Add("Unidades", typeof(int));
+            resultado.Tabla.Columns.Add("Importe", typeof(decimal));
+            resultado.Tabla.Columns.Add("Total venta", typeof(decimal));
 
-            foreach (var grupo in ventas.GroupBy(v => v.Fecha.Date).OrderBy(g => g.Key))
+            List<DateTime> dias = new List<DateTime>();
+            List<decimal> importesPorDia = new List<decimal>();
+            foreach (Venta_BE venta in ventas.OrderBy(v => v.Fecha))
             {
-                resultado.Etiquetas.Add(grupo.Key.ToString("dd/MM"));
-                resultado.Valores.Add(grupo.Sum(v => v.Total));
+                if (!filtros.IncluyeVenta(venta))
+                    continue;
+                List<DetalleVenta_BE> detalles = venta.Detalles.Where(d => filtros.IncluyeDetalle(d)).ToList();
+                int unidades = detalles.Sum(d => d.Cantidad);
+                decimal importe = detalles.Sum(d => d.Subtotal);
+                resultado.Tabla.Rows.Add(venta.NumeroVenta, venta.Fecha, venta.Cliente.ToString(), venta.EstadoVenta.Nombre, unidades, importe, venta.Total);
+
+                // Acumula el importe del día para el gráfico
+                int posicion = dias.IndexOf(venta.Fecha.Date);
+                if (posicion == -1)
+                {
+                    dias.Add(venta.Fecha.Date);
+                    importesPorDia.Add(importe);
+                }
+                else
+                    importesPorDia[posicion] += importe;
             }
-            resultado.CantidadResultados = ventas.Count;
+            for (int i = 0; i < dias.Count; i++)
+            {
+                resultado.Etiquetas.Add(dias[i].ToString("dd/MM"));
+                resultado.Valores.Add(importesPorDia[i]);
+            }
+            resultado.CantidadResultados = resultado.Tabla.Rows.Count;
             return resultado;
         }
     }

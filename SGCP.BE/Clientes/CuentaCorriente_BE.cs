@@ -5,6 +5,8 @@ namespace SGCP.BE
         public int Id { get; set; }
         public Cliente_BE Cliente { get; set; }
         public decimal SaldoActual { get; set; }
+        // Control de concurrencia optimista: SQL Server lo cambia en cada modificación (rowversion)
+        public byte[] Version { get; set; }
         public List<MovimientoCuenta_BE> Movimientos { get; set; } = new List<MovimientoCuenta_BE>();
 
         public void RegistrarDebito(Venta_BE venta)

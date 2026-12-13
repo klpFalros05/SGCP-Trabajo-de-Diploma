@@ -44,6 +44,29 @@ namespace SGCP.DAL
             return base.SaveChanges();
         }
 
+        // Guarda todos los cambios en una sola transacción e informa los conflictos en lugar de lanzar excepciones.
+        // Si algo falla no se guarda nada (SaveChanges es todo o nada).
+        public ResultadoGuardado GuardarControlado()
+        {
+            try
+            {
+                SaveChanges();
+                return ResultadoGuardado.Correcto;
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                return ResultadoGuardado.DatosDesactualizados;
+            }
+            catch (DbUpdateException ex)
+            {
+                // 2601 y 2627: SQL Server rechazó un valor repetido en una clave única
+                SqlException errorSql = ex.InnerException as SqlException;
+                if (errorSql != null && (errorSql.Number == 2601 || errorSql.Number == 2627))
+                    return ResultadoGuardado.Duplicado;
+                return ResultadoGuardado.Error;
+            }
+        }
+
         // Carga el usuario conectado en la conexión para que los triggers de auditoría sepan quién hizo el cambio
         private void AplicarContextoAuditoria()
         {
@@ -197,6 +220,7 @@ namespace SGCP.DAL
                 e.Property(x => x.Id).HasColumnName("STO_ID");
                 e.Property(x => x.CantidadDisponible).HasColumnName("STO_CANTIDAD_DISPONIBLE");
                 e.Property(x => x.StockMinimo).HasColumnName("STO_STOCK_MINIMO");
+                e.Property(x => x.Version).HasColumnName("STO_VERSION").IsRowVersion();
             });
 
             mb.Entity<MovimientoStock_BE>(e =>
@@ -240,6 +264,7 @@ namespace SGCP.DAL
                 e.HasKey(x => x.Id);
                 e.Property(x => x.Id).HasColumnName("VEN_ID");
                 e.Property(x => x.NumeroVenta).HasColumnName("VEN_NUMERO").HasMaxLength(30).IsRequired();
+                e.Property(x => x.Version).HasColumnName("VEN_VERSION").IsRowVersion();
                 e.Property(x => x.Fecha).HasColumnName("VEN_FECHA");
                 e.Property(x => x.Total).HasColumnName("VEN_TOTAL");
                 e.Property(x => x.MetodoPago).HasColumnName("VEN_METODO_PAGO").HasMaxLength(30);
@@ -304,6 +329,7 @@ namespace SGCP.DAL
                 e.HasKey(x => x.Id);
                 e.Property(x => x.Id).HasColumnName("CCO_ID");
                 e.Property(x => x.SaldoActual).HasColumnName("CCO_SALDO_ACTUAL");
+                e.Property(x => x.Version).HasColumnName("CCO_VERSION").IsRowVersion();
                 e.HasOne(x => x.Cliente).WithOne().HasForeignKey<CuentaCorriente_BE>("CLI_ID").IsRequired();
                 e.HasMany(x => x.Movimientos).WithOne().HasForeignKey("CCO_ID").IsRequired();
             });

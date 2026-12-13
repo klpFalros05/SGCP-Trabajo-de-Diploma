@@ -5,10 +5,12 @@ namespace SGCP.DAL
 {
     public static class InicializadorBD_DAL
     {
-        private const string HashAdmin = "240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9";
-        private const string Hash1234 = "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4";
-        private const string HashVendedor = "7402dc809ab8eed536173dafc7237146935e81e4b29d7c4629a91aadcd05d549";
-        private const string HashDeposito = "6d49fe39faf6cdcab286985a898bb228bfda1f1945723c85b0d257854958b420";
+        // Hashes BCrypt (factor 12) de las claves de demostración: admin123, Venta2026, Deposito2026 y Compra2026.
+        // Se guardan ya calculados para que la DAL no dependa de la BLL.
+        private const string HashAdmin = "$2a$12$F8J8jsOYdnUOb6.ltwesh.I4J4ca8xBfbegesf/CmKXrlqbCeSzNW";
+        private const string HashVendedor = "$2a$12$XTdwb1CzkJNKuxtMUYLnoO55YvmN8srJb2rzj07A0PwSyJ5iE3xka";
+        private const string HashDeposito = "$2a$12$kIMBqTn.UBnGOcmtrViaFO/BgpJdtMlBEEp/JuX077j.3gOBz0TXS";
+        private const string HashComprador = "$2a$12$eu0lwW7LG7AVtiPa4K/Mr.62Ujv8JrLn8AMianfva4Hf/p1xfvg0e";
 
         // Crea la base si no existe y carga datos de ejemplo la primera vez.
         // Devuelve false si la base existe pero es de una versión anterior del sistema.
@@ -27,6 +29,8 @@ namespace SGCP.DAL
                 }
                 if (!EsVersionActual(context))
                     return false;
+                // EnsureCreated no modifica una base existente: las columnas nuevas se agregan con un script
+                ScriptsBD_DAL.EjecutarActualizacion(context);
                 AgregarAccionesNuevas(context);
                 return true;
             }
@@ -204,7 +208,7 @@ namespace SGCP.DAL
 
         private static Cliente_BE NuevoCliente(SGCPDbContext c, string nombre, string apellido, string telefono, string usuario, string correo, EstadoUsuario_BE estado, Grupo_BE grupo)
         {
-            Usuario_BE u = new Usuario_BE { NombreUsuario = usuario, Correo = correo, PasswordHash = Hash1234, EstadoUsuario = estado, FechaAlta = DateTime.Now };
+            Usuario_BE u = new Usuario_BE { NombreUsuario = usuario, Correo = correo, PasswordHash = HashComprador, EstadoUsuario = estado, FechaAlta = DateTime.Now };
             u.Grupos.Add(grupo);
             Cliente_BE cliente = new Cliente_BE { Nombre = nombre, Apellido = apellido, Telefono = telefono, Usuario = u };
             c.Clientes.Add(cliente);

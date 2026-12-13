@@ -65,8 +65,8 @@ namespace SGCP.BLL
 
                 ResultadoGuardado resultado = repositorioRecepciones.GuardarRecepcion(recepcion, orden, movimientos);
                 if (resultado == ResultadoGuardado.DatosDesactualizados)
-                    return ResultadoOperacion.Error("La orden fue modificada por otro usuario. Vuelva a consultarla e intente nuevamente.");
-                if (resultado == ResultadoGuardado.Error)
+                    return ResultadoOperacion.Error("Otro usuario modificó la orden o el stock de alguno de sus productos." + Environment.NewLine + "No se guardó ningún cambio: vuelva a consultar la orden e intente nuevamente.");
+                if (resultado != ResultadoGuardado.Correcto)
                     return ResultadoOperacion.Error("No fue posible registrar la recepción. No se guardó ningún cambio.");
 
                 string resumen = "Recepción registrada correctamente." + Environment.NewLine +

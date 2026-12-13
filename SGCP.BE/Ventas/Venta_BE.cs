@@ -10,6 +10,8 @@ namespace SGCP.BE
         public decimal ImporteAbonado { get; set; }
         public decimal SaldoPendiente { get; set; }
         public Cliente_BE Cliente { get; set; }
+        // Control de concurrencia optimista: SQL Server lo cambia en cada modificación (rowversion)
+        public byte[] Version { get; set; }
         public EstadoVenta_BE EstadoVenta { get; set; }
         public EstadoPago_BE EstadoPago { get; set; }
         public List<DetalleVenta_BE> Detalles { get; set; } = new List<DetalleVenta_BE>();

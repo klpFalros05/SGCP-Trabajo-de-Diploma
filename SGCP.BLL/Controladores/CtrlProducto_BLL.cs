@@ -91,7 +91,11 @@ namespace SGCP.BLL
                 producto.PrecioVentaActual = datos.PrecioVentaActual;
                 producto.Categoria = repo.ObtenerCategoria(datos.Categoria.Id);
                 producto.Stock.StockMinimo = stockMinimo;
-                repo.Guardar();
+                ResultadoGuardado guardado = repo.GuardarControlado();
+                if (guardado == ResultadoGuardado.DatosDesactualizados)
+                    return ResultadoOperacion.Error("El stock del producto cambió mientras lo editaba (por una venta o una recepción)." + Environment.NewLine + "Vuelva a seleccionarlo e intente nuevamente.");
+                if (guardado != ResultadoGuardado.Correcto)
+                    return ResultadoOperacion.Error("No fue posible guardar los cambios.");
                 return ResultadoOperacion.Ok("Los cambios fueron guardados correctamente.");
             }
         }

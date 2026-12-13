@@ -30,7 +30,7 @@ namespace SGCP.BLL
                         return ResultadoOperacion.Error("El usuario está bloqueado por intentos fallidos." + Environment.NewLine + "Use \"¿Olvidaste tu contraseña?\" o contacte al administrador.");
                     return ResultadoOperacion.Error("El usuario está inactivo. Contacte al administrador.");
                 }
-                if (!usuario.VerificarClave(Encriptador_BLL.Hashear(password)))
+                if (!Encriptador_BLL.Verificar(password, usuario.PasswordHash))
                 {
                     if (usuario.RegistrarIntentoFallido())
                         usuario.EstadoUsuario = repoUsuarios.ObtenerEstado("Bloqueado");
@@ -42,6 +42,9 @@ namespace SGCP.BLL
                 }
 
                 usuario.ReiniciarIntentos();
+                // Si la clave estaba guardada con SHA-256 (versión anterior), se migra a BCrypt
+                if (Encriptador_BLL.NecesitaActualizarse(usuario.PasswordHash))
+                    usuario.ActualizarHash(Encriptador_BLL.Hashear(password));
                 repoUsuarios.Guardar();
                 List<Accion_BE> permisos = usuario.ObtenerAcciones();
                 Cliente_BE cliente = new RepositorioCliente_DAL(context).ObtenerPorUsuario(usuario.Id);
@@ -70,11 +73,7 @@ namespace SGCP.BLL
             Usuario_BE usuarioSesion = SesionActual_BLL.ObtenerInstancia().ObtenerUsuario();
             if (usuarioSesion == null)
                 return ResultadoOperacion.Error("Debe iniciar sesión.");
-            List<string> errores = new List<string>();
-            if (string.IsNullOrEmpty(claveActual)) errores.Add("Ingrese la contraseña actual.");
-            if (!Encriptador_BLL.EsClaveSegura(claveNueva)) errores.Add("La nueva contraseña debe tener al menos 8 caracteres, con letras y números.");
-            if (claveNueva != repetirClave) errores.Add("Las contraseñas nuevas no coinciden.");
-            if (claveNueva != null && claveNueva == claveActual) errores.Add("La nueva contraseña debe ser distinta de la actual.");
+            List<string> errores = ValidarCambioClave(claveActual, claveNueva, repetirClave);
             if (errores.Count > 0)
                 return ResultadoOperacion.Error(errores);
 
@@ -82,13 +81,26 @@ namespace SGCP.BLL
             {
                 RepositorioUsuario_DAL repo = new RepositorioUsuario_DAL(context);
                 Usuario_BE usuario = repo.ObtenerPorId(usuarioSesion.Id);
-                if (!usuario.VerificarClave(Encriptador_BLL.Hashear(claveActual)))
+                if (!Encriptador_BLL.Verificar(claveActual, usuario.PasswordHash))
                     return ResultadoOperacion.Error("La contraseña actual es incorrecta.");
                 usuario.CambiarClave(Encriptador_BLL.Hashear(claveNueva));
                 repo.Guardar();
                 usuarioSesion.CambiarClave(usuario.PasswordHash);
                 return ResultadoOperacion.Ok("La contraseña fue cambiada correctamente.");
             }
+        }
+
+        public const string MensajePoliticaClave = "La contraseña debe tener entre 8 caracteres y 72 bytes, con letras y números.";
+
+        // Validaciones del cambio de clave que no necesitan la base de datos
+        public static List<string> ValidarCambioClave(string claveActual, string claveNueva, string repetirClave)
+        {
+            List<string> errores = new List<string>();
+            if (string.IsNullOrEmpty(claveActual)) errores.Add("Ingrese la contraseña actual.");
+            if (!Encriptador_BLL.EsClaveSegura(claveNueva)) errores.Add("La nueva contraseña debe tener entre 8 caracteres y 72 bytes, con letras y números.");
+            if (claveNueva != repetirClave) errores.Add("Las contraseñas nuevas no coinciden.");
+            if (claveNueva != null && claveNueva == claveActual) errores.Add("La nueva contraseña debe ser distinta de la actual.");
+            return errores;
         }
 
         public ResultadoOperacion RecuperarClave(string nombreUsuario, string correo)
@@ -132,7 +144,7 @@ namespace SGCP.BLL
             if (string.IsNullOrWhiteSpace(correo) || !correo.Contains("@") || !correo.Contains("."))
                 errores.Add("Ingrese un correo electrónico válido.");
             if (!Encriptador_BLL.EsClaveSegura(password))
-                errores.Add("La contraseña debe tener al menos 8 caracteres, con letras y números.");
+                errores.Add(MensajePoliticaClave);
             if (password != repetirPassword)
                 errores.Add("Las contraseñas no coinciden.");
             if (errores.Count > 0)

@@ -88,5 +88,16 @@ namespace SGCP.Tests
             Assert.IsTrue(orden.Items[0].PuedeRecibir(10));
             Assert.IsFalse(orden.Items[0].PuedeRecibir(11));
         }
+
+        [TestMethod]
+        public void RecepcionTotal_NoDejaCantidadesPendientes()
+        {
+            OrdenCompra_BE orden = CrearOrden();
+            orden.RegistrarCantidadRecibida(orden.Items[0], 6);
+            Assert.IsTrue(orden.ExistenCantidadesPendientes());     // recepción parcial
+            orden.RegistrarCantidadRecibida(orden.Items[0], 4);
+            Assert.AreEqual(0, orden.Items[0].CantidadPendiente);
+            Assert.IsFalse(orden.ExistenCantidadesPendientes());    // recepción total: la orden se puede cerrar
+        }
     }
 }

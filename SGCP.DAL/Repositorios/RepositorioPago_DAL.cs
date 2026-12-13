@@ -26,9 +26,9 @@ namespace SGCP.DAL
             context.Pagos.Add(pago);
         }
 
-        public void Guardar()
+        public ResultadoGuardado Guardar()
         {
-            context.SaveChanges();
+            return context.GuardarControlado();
         }
     }
 }

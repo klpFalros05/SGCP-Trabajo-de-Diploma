@@ -27,5 +27,14 @@ namespace SGCP.Tests
             Assert.IsTrue(new Stock_BE { CantidadDisponible = 3, StockMinimo = 3 }.TieneBajoStock());
             Assert.IsFalse(new Stock_BE { CantidadDisponible = 4, StockMinimo = 3 }.TieneBajoStock());
         }
+
+        [TestMethod]
+        public void TieneDisponible_PermiteVenderHastaElStockExacto()
+        {
+            Stock_BE stock = new Stock_BE { CantidadDisponible = 5 };
+            Assert.IsTrue(stock.TieneDisponible(4));
+            Assert.IsTrue(stock.TieneDisponible(5));     // valor límite
+            Assert.IsFalse(stock.TieneDisponible(6));
+        }
     }
 }

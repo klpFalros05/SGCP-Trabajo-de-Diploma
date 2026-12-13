@@ -18,19 +18,7 @@ namespace SGCP.DAL
             context.Recepciones.Add(recepcion);
             context.Entry(orden).Property(o => o.Total).IsModified = true;
             context.MovimientosStock.AddRange(movimientos);
-            try
-            {
-                context.SaveChanges();
-                return ResultadoGuardado.Correcto;
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                return ResultadoGuardado.DatosDesactualizados;
-            }
-            catch (DbUpdateException)
-            {
-                return ResultadoGuardado.Error;
-            }
+            return context.GuardarControlado();
         }
 
         public List<RecepcionMercaderia_BE> ListarPorOrden(OrdenCompra_BE orden)
