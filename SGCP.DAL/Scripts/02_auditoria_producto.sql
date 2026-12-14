@@ -2,7 +2,7 @@
 CREATE TABLE T_AUDITORIA_PRODUCTO (
     APR_ID                   INT IDENTITY(1,1) PRIMARY KEY,
     PRO_ID                   INT           NOT NULL,
-    APR_OPERACION            VARCHAR(10)   NOT NULL,
+    APR_OPERACION            VARCHAR(12)   NOT NULL,
     APR_FECHA_HORA           DATETIME2     NOT NULL DEFAULT SYSDATETIME(),
     APR_USU_ID               INT           NULL,
     APR_NOMBRE_USUARIO       VARCHAR(100)  NOT NULL,
@@ -65,7 +65,7 @@ CREATE PROCEDURE SP_AUDITORIA_PRODUCTO_CONSULTAR
     @FechaHasta DATETIME2,
     @ProId INT = NULL,
     @NombreUsuario VARCHAR(100) = NULL,
-    @Operacion VARCHAR(10) = NULL
+    @Operacion VARCHAR(12) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
