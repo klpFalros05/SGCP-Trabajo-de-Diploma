@@ -143,7 +143,9 @@ namespace SGCP.UI
             {
                 if (col.ValueType == typeof(decimal))
                 {
-                    col.DefaultCellStyle.Format = "C2";
+                    // Si el formulario ya definió un formato (por ejemplo, tamaño en MB) se respeta
+                    if (string.IsNullOrEmpty(col.DefaultCellStyle.Format))
+                        col.DefaultCellStyle.Format = "C2";
                     col.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
                 }
                 else if (col.ValueType == typeof(int))
