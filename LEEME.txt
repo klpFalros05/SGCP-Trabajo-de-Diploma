@@ -31,9 +31,19 @@ el visitante arma el carrito y recién al confirmar la compra se le pide iniciar
 
 MODIFICAR DATOS
 - El comprador cambia su nombre, apellido y teléfono desde el menú "Mis datos".
-- El administrador consulta y modifica los datos de los clientes (incluido el correo) desde
-  Ventas y reportes > Clientes (permiso "Gestionar clientes", CLI_GESTIONAR).
-  Si la base ya existía, el permiso se agrega solo al grupo "Ventas y reportes" al iniciar.
+- El administrador consulta, agrega, modifica y da de baja (o reactiva) clientes desde
+  Ventas y reportes > Clientes. Cada operación tiene su permiso: CLI_CONSULTAR, CLI_AGREGAR,
+  CLI_MODIFICAR y CLI_BAJA.
+
+PERMISOS GRANULARES
+Cada pantalla de alta, baja y modificación tiene una acción por operación: consultar, agregar,
+modificar y dar de baja (por ejemplo PRO_CONSULTAR, PRO_AGREGAR, PRO_MODIFICAR y PRO_BAJA). Lo mismo
+para categorías, medios de pago, clientes, proveedores, usuarios y grupos; la auditoría tiene una
+acción por pantalla. Desde Grupos y permisos se arma un rol con las acciones que se elijan (patrón
+Composite): por ejemplo, un rol que agrega y modifica productos pero no los da de baja.
+Los botones sin permiso quedan deshabilitados y el controlador vuelve a verificar la acción.
+Si la base se creó con una versión anterior, al iniciar el sistema cada permiso "gestionar" se
+reemplaza por las acciones separadas, en los mismos grupos y sin perder datos.
 
 CONTRASEÑAS (BCrypt)
 Las contraseñas se guardan con BCrypt (paquete BCrypt.Net-Next, factor de trabajo 12): cada hash
@@ -86,8 +96,8 @@ una vez Scripts_Resguardo\preparar_carpetas.bat como administrador, o usar el bo
 la carpeta Scripts_Resguardo (ver LEEME_RESGUARDO.txt).
 
 PRUEBAS UNITARIAS
-El proyecto SGCP.Tests (MSTest, 48 pruebas) prueba las reglas del dominio: stock, recepción de
-órdenes de compra, pagos, permisos (Composite), bloqueo de usuarios, contraseñas con BCrypt
+El proyecto SGCP.Tests (MSTest, 54 pruebas) prueba las reglas del dominio: stock, recepción de
+órdenes de compra, pagos, permisos (Composite y permisos granulares), bloqueo de usuarios, contraseñas con BCrypt
 (incluida la migración de SHA-256), filtros del reporte de ventas y datos de los clientes.
 En Visual Studio: menú Prueba > Ejecutar todas las pruebas.
 
