@@ -1,4 +1,5 @@
 using SGCP.BE;
+using SGCP.BLL;
 
 namespace SGCP.UI
 {
@@ -87,6 +88,26 @@ namespace SGCP.UI
             }
             padre.Controls.Add(btn);
             return btn;
+        }
+
+        // Permisos granulares: el botón queda deshabilitado si el usuario no tiene ninguna de las acciones.
+        // Se mantiene deshabilitado aunque la pantalla intente habilitarlo después (por ejemplo al seleccionar una fila).
+        // El controlador vuelve a verificar el permiso, así que esto es una ayuda visual, no el único control.
+        public static void RequierePermiso(Button boton, params string[] acciones)
+        {
+            SesionActual_BLL sesion = SesionActual_BLL.ObtenerInstancia();
+            if (acciones.Any(a => sesion.TienePermiso(a)))
+                return;
+            boton.Enabled = false;
+            boton.BackColor = Color.Gainsboro;
+            boton.ForeColor = Color.Gray;
+            boton.FlatAppearance.BorderColor = Color.Silver;
+            boton.Cursor = Cursors.No;
+            boton.EnabledChanged += (s, e) =>
+            {
+                if (boton.Enabled)
+                    boton.Enabled = false;
+            };
         }
 
         public static GroupBox Grupo(Control padre, string texto, int x, int y, int ancho, int alto)

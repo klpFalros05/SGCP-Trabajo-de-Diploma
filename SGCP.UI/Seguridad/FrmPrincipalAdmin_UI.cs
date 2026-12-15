@@ -51,26 +51,26 @@ namespace SGCP.UI
 
             // Cada opción aparece solo si el usuario tiene la acción en alguno de sus grupos
             AgregarBoton("Inicio", "", () => new FrmInicio_UI());
-            AgregarSeccion("VENTAS Y REPORTES", "PRO_GESTIONAR", "CTG_GESTIONAR", "VEN_CONSULTAR", "REP_GENERAR", "MPA_GESTIONAR", "CLI_GESTIONAR");
-            AgregarBoton("Productos", "PRO_GESTIONAR", () => new FrmProductos_UI());
-            AgregarBoton("Categorías", "CTG_GESTIONAR", () => new FrmCategorias_UI());
+            AgregarSeccion("VENTAS Y REPORTES", "PRO_CONSULTAR", "CTG_CONSULTAR", "VEN_CONSULTAR", "REP_GENERAR", "MPA_CONSULTAR", "CLI_CONSULTAR");
+            AgregarBoton("Productos", "PRO_CONSULTAR", () => new FrmProductos_UI());
+            AgregarBoton("Categorías", "CTG_CONSULTAR", () => new FrmCategorias_UI());
             AgregarBoton("Ventas", "VEN_CONSULTAR", () => new FrmVentas_UI());
             AgregarBoton("Reportes", "REP_GENERAR", () => new FrmReportes_UI());
-            AgregarBoton("Medios de pago", "MPA_GESTIONAR", () => new FrmMediosPago_UI());
-            AgregarBoton("Clientes", "CLI_GESTIONAR", () => new FrmClientes_UI());
-            AgregarSeccion("ABASTECIMIENTO", "PRV_GESTIONAR", "ORC_REGISTRAR", "ORC_CONSULTAR", "REC_REGISTRAR", "MOV_CONSULTAR");
-            AgregarBoton("Proveedores", "PRV_GESTIONAR", () => new FrmProveedores_UI());
+            AgregarBoton("Medios de pago", "MPA_CONSULTAR", () => new FrmMediosPago_UI());
+            AgregarBoton("Clientes", "CLI_CONSULTAR", () => new FrmClientes_UI());
+            AgregarSeccion("ABASTECIMIENTO", "PRV_CONSULTAR", "ORC_REGISTRAR", "ORC_CONSULTAR", "REC_REGISTRAR", "MOV_CONSULTAR");
+            AgregarBoton("Proveedores", "PRV_CONSULTAR", () => new FrmProveedores_UI());
             AgregarBoton("Registrar orden de compra", "ORC_REGISTRAR", () => new FrmOrdenCompra_UI());
             AgregarBoton("Órdenes de compra", "ORC_CONSULTAR", () => new FrmOrdenesCompra_UI(this));
             AgregarBoton("Recepción de mercadería", "REC_REGISTRAR", () => new FrmRecepcion_UI(""));
             AgregarBoton("Movimientos de stock", "MOV_CONSULTAR", () => new FrmMovimientosStock_UI());
-            AgregarSeccion("SEGURIDAD", "SEG_USUARIOS", "SEG_GRUPOS", "AUD_CONSULTAR", "BKP_GESTIONAR");
-            AgregarBoton("Usuarios", "SEG_USUARIOS", () => new FrmUsuarios_UI());
-            AgregarBoton("Grupos y permisos", "SEG_GRUPOS", () => new FrmGrupos_UI());
-            AgregarBoton("Auditoría de sesiones", "AUD_CONSULTAR", () => new FrmAuditoriaSesiones_UI());
-            AgregarBoton("Auditoría de productos", "AUD_CONSULTAR", () => new FrmAuditoriaProducto_UI());
-            AgregarBoton("Auditoría de pagos", "AUD_CONSULTAR", () => new FrmAuditoriaPago_UI());
-            AgregarBoton("Resguardo", "BKP_GESTIONAR", () => new FrmResguardo_UI());
+            AgregarSeccion("SEGURIDAD", "USU_CONSULTAR", "GRU_CONSULTAR", "AUD_SESIONES", "AUD_PRODUCTOS", "AUD_PAGOS", "BKP_REALIZAR");
+            AgregarBoton("Usuarios", "USU_CONSULTAR", () => new FrmUsuarios_UI());
+            AgregarBoton("Grupos y permisos", "GRU_CONSULTAR", () => new FrmGrupos_UI());
+            AgregarBoton("Auditoría de sesiones", "AUD_SESIONES", () => new FrmAuditoriaSesiones_UI());
+            AgregarBoton("Auditoría de productos", "AUD_PRODUCTOS", () => new FrmAuditoriaProducto_UI());
+            AgregarBoton("Auditoría de pagos", "AUD_PAGOS", () => new FrmAuditoriaPago_UI());
+            AgregarBoton("Resguardo", "BKP_REALIZAR", () => new FrmResguardo_UI());
 
             AbrirPantalla(new FrmInicio_UI());
         }

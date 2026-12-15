@@ -38,8 +38,8 @@ namespace SGCP.BLL
 
         public ResultadoOperacion Registrar(Producto_BE datos, int stockInicial, int stockMinimo)
         {
-            if (!SesionActual_BLL.ObtenerInstancia().TienePermiso("PRO_GESTIONAR"))
-                return ResultadoOperacion.Error("No tiene permiso para gestionar productos.");
+            if (!SesionActual_BLL.ObtenerInstancia().TienePermiso("PRO_AGREGAR"))
+                return ResultadoOperacion.Error("No tiene permiso para agregar productos.");
             List<string> errores = Validar(datos, stockInicial, stockMinimo);
             if (errores.Count > 0)
                 return ResultadoOperacion.Error(errores);
@@ -69,8 +69,8 @@ namespace SGCP.BLL
 
         public ResultadoOperacion Modificar(Producto_BE datos, int stockMinimo)
         {
-            if (!SesionActual_BLL.ObtenerInstancia().TienePermiso("PRO_GESTIONAR"))
-                return ResultadoOperacion.Error("No tiene permiso para gestionar productos.");
+            if (!SesionActual_BLL.ObtenerInstancia().TienePermiso("PRO_MODIFICAR"))
+                return ResultadoOperacion.Error("No tiene permiso para modificar productos.");
             List<string> errores = Validar(datos, 0, stockMinimo);
             if (errores.Count > 0)
                 return ResultadoOperacion.Error(errores);
@@ -102,8 +102,8 @@ namespace SGCP.BLL
 
         public ResultadoOperacion CambiarEstado(int idProducto, bool activar)
         {
-            if (!SesionActual_BLL.ObtenerInstancia().TienePermiso("PRO_GESTIONAR"))
-                return ResultadoOperacion.Error("No tiene permiso para gestionar productos.");
+            if (!SesionActual_BLL.ObtenerInstancia().TienePermiso("PRO_BAJA"))
+                return ResultadoOperacion.Error("No tiene permiso para dar de baja o reactivar productos.");
             using (SGCPDbContext context = new SGCPDbContext())
             {
                 RepositorioProducto_DAL repo = new RepositorioProducto_DAL(context);

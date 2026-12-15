@@ -7,10 +7,11 @@ namespace SGCP.BLL
     {
         private static readonly string[] GruposDelSistema = { "Administrador", "Comprador" };
 
-        private ResultadoOperacion VerificarPermiso()
+        // Cada operación pide su propia acción (permisos granulares)
+        private ResultadoOperacion VerificarPermiso(string codigo, string operacion)
         {
-            if (!SesionActual_BLL.ObtenerInstancia().TienePermiso("SEG_GRUPOS"))
-                return ResultadoOperacion.Error("No tiene permiso para gestionar grupos.");
+            if (!SesionActual_BLL.ObtenerInstancia().TienePermiso(codigo))
+                return ResultadoOperacion.Error("No tiene permiso para " + operacion + ".");
             return null;
         }
 
@@ -38,7 +39,9 @@ namespace SGCP.BLL
 
         private ResultadoOperacion Guardar(int idGrupo, string nombre, string descripcion, List<int> idsAcciones, List<int> idsSubgrupos)
         {
-            ResultadoOperacion sinPermiso = VerificarPermiso();
+            ResultadoOperacion sinPermiso = idGrupo == 0
+                ? VerificarPermiso("GRU_AGREGAR", "agregar grupos")
+                : VerificarPermiso("GRU_MODIFICAR", "modificar grupos");
             if (sinPermiso != null)
                 return sinPermiso;
             List<string> errores = new List<string>();
@@ -96,7 +99,7 @@ namespace SGCP.BLL
 
         public ResultadoOperacion Eliminar(int idGrupo)
         {
-            ResultadoOperacion sinPermiso = VerificarPermiso();
+            ResultadoOperacion sinPermiso = VerificarPermiso("GRU_ELIMINAR", "eliminar grupos");
             if (sinPermiso != null)
                 return sinPermiso;
 

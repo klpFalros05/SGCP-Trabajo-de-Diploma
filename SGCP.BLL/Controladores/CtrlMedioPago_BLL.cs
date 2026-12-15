@@ -13,8 +13,9 @@ namespace SGCP.BLL
 
         public ResultadoOperacion Guardar(MedioPago_BE datos)
         {
-            if (!SesionActual_BLL.ObtenerInstancia().TienePermiso("MPA_GESTIONAR"))
-                return ResultadoOperacion.Error("No tiene permiso para gestionar medios de pago.");
+            string permiso = datos.Id == 0 ? "MPA_AGREGAR" : "MPA_MODIFICAR";
+            if (!SesionActual_BLL.ObtenerInstancia().TienePermiso(permiso))
+                return ResultadoOperacion.Error(datos.Id == 0 ? "No tiene permiso para agregar medios de pago." : "No tiene permiso para modificar medios de pago.");
             if (string.IsNullOrWhiteSpace(datos.Nombre))
                 return ResultadoOperacion.Error("Ingrese el nombre del medio de pago.");
 
@@ -37,8 +38,8 @@ namespace SGCP.BLL
         // Los medios de pago no se borran porque forman parte del historial de pagos
         public ResultadoOperacion CambiarEstado(int idMedio, bool activo)
         {
-            if (!SesionActual_BLL.ObtenerInstancia().TienePermiso("MPA_GESTIONAR"))
-                return ResultadoOperacion.Error("No tiene permiso para gestionar medios de pago.");
+            if (!SesionActual_BLL.ObtenerInstancia().TienePermiso("MPA_BAJA"))
+                return ResultadoOperacion.Error("No tiene permiso para deshabilitar o habilitar medios de pago.");
             using (SGCPDbContext context = new SGCPDbContext())
             {
                 RepositorioMedioPago_DAL repo = new RepositorioMedioPago_DAL(context);

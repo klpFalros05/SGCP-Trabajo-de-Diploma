@@ -5,10 +5,11 @@ namespace SGCP.BLL
 {
     public class CtrlUsuario_BLL
     {
-        private ResultadoOperacion VerificarPermiso()
+        // Cada operación pide su propia acción (permisos granulares)
+        private ResultadoOperacion VerificarPermiso(string codigo, string operacion)
         {
-            if (!SesionActual_BLL.ObtenerInstancia().TienePermiso("SEG_USUARIOS"))
-                return ResultadoOperacion.Error("No tiene permiso para gestionar usuarios.");
+            if (!SesionActual_BLL.ObtenerInstancia().TienePermiso(codigo))
+                return ResultadoOperacion.Error("No tiene permiso para " + operacion + ".");
             return null;
         }
 
@@ -41,7 +42,7 @@ namespace SGCP.BLL
 
         public ResultadoOperacion Agregar(string nombreUsuario, string correo, List<int> idsGrupos)
         {
-            ResultadoOperacion sinPermiso = VerificarPermiso();
+            ResultadoOperacion sinPermiso = VerificarPermiso("USU_AGREGAR", "agregar usuarios");
             if (sinPermiso != null)
                 return sinPermiso;
             List<string> errores = Validar(nombreUsuario, correo, idsGrupos);
@@ -73,7 +74,7 @@ namespace SGCP.BLL
 
         public ResultadoOperacion Modificar(int idUsuario, string correo, List<int> idsGrupos, EstadoUsuario_BE estado)
         {
-            ResultadoOperacion sinPermiso = VerificarPermiso();
+            ResultadoOperacion sinPermiso = VerificarPermiso("USU_MODIFICAR", "modificar usuarios");
             if (sinPermiso != null)
                 return sinPermiso;
 
@@ -116,7 +117,7 @@ namespace SGCP.BLL
         // Baja lógica: el usuario queda inactivo y se conserva su historial
         public ResultadoOperacion Eliminar(int idUsuario)
         {
-            ResultadoOperacion sinPermiso = VerificarPermiso();
+            ResultadoOperacion sinPermiso = VerificarPermiso("USU_BAJA", "dar de baja usuarios");
             if (sinPermiso != null)
                 return sinPermiso;
 
@@ -138,7 +139,7 @@ namespace SGCP.BLL
 
         public ResultadoOperacion ResetearClave(int idUsuario)
         {
-            ResultadoOperacion sinPermiso = VerificarPermiso();
+            ResultadoOperacion sinPermiso = VerificarPermiso("USU_RESETEAR_CLAVE", "resetear claves de usuarios");
             if (sinPermiso != null)
                 return sinPermiso;
 

@@ -38,8 +38,8 @@ namespace SGCP.BLL
 
         public ResultadoOperacion Registrar(Proveedor_BE datos)
         {
-            if (!SesionActual_BLL.ObtenerInstancia().TienePermiso("PRV_GESTIONAR"))
-                return ResultadoOperacion.Error("No tiene permiso para gestionar proveedores.");
+            if (!SesionActual_BLL.ObtenerInstancia().TienePermiso("PRV_AGREGAR"))
+                return ResultadoOperacion.Error("No tiene permiso para agregar proveedores.");
             List<string> errores = Validar(datos);
             if (errores.Count > 0)
                 return ResultadoOperacion.Error(errores);
@@ -59,8 +59,8 @@ namespace SGCP.BLL
 
         public ResultadoOperacion Modificar(Proveedor_BE datos)
         {
-            if (!SesionActual_BLL.ObtenerInstancia().TienePermiso("PRV_GESTIONAR"))
-                return ResultadoOperacion.Error("No tiene permiso para gestionar proveedores.");
+            if (!SesionActual_BLL.ObtenerInstancia().TienePermiso("PRV_MODIFICAR"))
+                return ResultadoOperacion.Error("No tiene permiso para modificar proveedores.");
             List<string> errores = Validar(datos);
             if (errores.Count > 0)
                 return ResultadoOperacion.Error(errores);
@@ -81,8 +81,8 @@ namespace SGCP.BLL
 
         public ResultadoOperacion CambiarEstado(int idProveedor, bool activar)
         {
-            if (!SesionActual_BLL.ObtenerInstancia().TienePermiso("PRV_GESTIONAR"))
-                return ResultadoOperacion.Error("No tiene permiso para gestionar proveedores.");
+            if (!SesionActual_BLL.ObtenerInstancia().TienePermiso("PRV_BAJA"))
+                return ResultadoOperacion.Error("No tiene permiso para dar de baja o reactivar proveedores.");
             using (SGCPDbContext context = new SGCPDbContext())
             {
                 RepositorioProveedor_DAL repo = new RepositorioProveedor_DAL(context);

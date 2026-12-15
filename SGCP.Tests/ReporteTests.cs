@@ -27,7 +27,7 @@ namespace SGCP.Tests
         [TestMethod]
         public void GenerarReporte_BasicoSinPermisoEsRechazado()
         {
-            IniciarSesionCon("PRO_GESTIONAR");
+            IniciarSesionCon("PRO_CONSULTAR");
             ResultadoOperacion resultado = new CtrlReporte_BLL().GenerarReporte(TipoReporte.Ventas, Filtro(-30, 0));
             Assert.IsFalse(resultado.Exitoso);
             StringAssert.Contains(resultado.MensajeCompleto(), "No tiene permiso para generar reportes.");

@@ -13,8 +13,9 @@ namespace SGCP.BLL
 
         public ResultadoOperacion Guardar(Categoria_BE datos)
         {
-            if (!SesionActual_BLL.ObtenerInstancia().TienePermiso("CTG_GESTIONAR"))
-                return ResultadoOperacion.Error("No tiene permiso para gestionar categorías.");
+            string permiso = datos.Id == 0 ? "CTG_AGREGAR" : "CTG_MODIFICAR";
+            if (!SesionActual_BLL.ObtenerInstancia().TienePermiso(permiso))
+                return ResultadoOperacion.Error(datos.Id == 0 ? "No tiene permiso para agregar categorías." : "No tiene permiso para modificar categorías.");
             List<string> errores = new List<string>();
             if (string.IsNullOrWhiteSpace(datos.Codigo)) errores.Add("Ingrese el código.");
             if (string.IsNullOrWhiteSpace(datos.Nombre)) errores.Add("Ingrese el nombre.");
@@ -41,8 +42,8 @@ namespace SGCP.BLL
 
         public ResultadoOperacion Eliminar(int idCategoria)
         {
-            if (!SesionActual_BLL.ObtenerInstancia().TienePermiso("CTG_GESTIONAR"))
-                return ResultadoOperacion.Error("No tiene permiso para gestionar categorías.");
+            if (!SesionActual_BLL.ObtenerInstancia().TienePermiso("CTG_ELIMINAR"))
+                return ResultadoOperacion.Error("No tiene permiso para eliminar categorías.");
             using (SGCPDbContext context = new SGCPDbContext())
             {
                 RepositorioCategoria_DAL repo = new RepositorioCategoria_DAL(context);

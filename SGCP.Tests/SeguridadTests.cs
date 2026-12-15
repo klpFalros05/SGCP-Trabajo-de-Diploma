@@ -16,17 +16,17 @@ namespace SGCP.Tests
         public void Grupo_ObtieneLasAccionesDeSusSubgrupos()
         {
             Grupo_BE ventas = new Grupo_BE { Id = 1, Nombre = "Ventas" };
-            ventas.Agregar(Accion(1, "PRO_GESTIONAR"));
+            ventas.Agregar(Accion(1, "PRO_CONSULTAR"));
             ventas.Agregar(Accion(2, "REP_GENERAR"));
             Grupo_BE seguridad = new Grupo_BE { Id = 2, Nombre = "Seguridad" };
-            seguridad.Agregar(Accion(3, "SEG_USUARIOS"));
+            seguridad.Agregar(Accion(3, "USU_AGREGAR"));
             Grupo_BE admin = new Grupo_BE { Id = 3, Nombre = "Administrador" };
             admin.Agregar(ventas);
             admin.Agregar(seguridad);
 
             Assert.AreEqual(3, admin.ObtenerAcciones().Count);
-            Assert.IsTrue(admin.TieneAccion("SEG_USUARIOS"));
-            Assert.IsFalse(ventas.TieneAccion("SEG_USUARIOS"));
+            Assert.IsTrue(admin.TieneAccion("USU_AGREGAR"));
+            Assert.IsFalse(ventas.TieneAccion("USU_AGREGAR"));
         }
 
         [TestMethod]

@@ -9,7 +9,7 @@ namespace SGCP.BLL
 
         public ResultadoOperacion RealizarResguardo(string carpeta)
         {
-            if (!SesionActual_BLL.ObtenerInstancia().TienePermiso("BKP_GESTIONAR"))
+            if (!SesionActual_BLL.ObtenerInstancia().TienePermiso("BKP_REALIZAR"))
                 return ResultadoOperacion.Error("No tiene permiso para realizar resguardos.");
             if (string.IsNullOrWhiteSpace(carpeta))
                 return ResultadoOperacion.Error("Ingrese la carpeta donde se guardará el resguardo.");

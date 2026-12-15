@@ -6,10 +6,10 @@ namespace SGCP.BLL
 {
     public class CtrlAuditoria_BLL
     {
-        private ResultadoOperacion Validar(FiltroAuditoria_BE filtro)
+        private ResultadoOperacion Validar(FiltroAuditoria_BE filtro, string permiso)
         {
-            if (!SesionActual_BLL.ObtenerInstancia().TienePermiso("AUD_CONSULTAR"))
-                return ResultadoOperacion.Error("No tiene permiso para consultar la auditoría.");
+            if (!SesionActual_BLL.ObtenerInstancia().TienePermiso(permiso))
+                return ResultadoOperacion.Error("No tiene permiso para consultar esta auditoría.");
             if (!filtro.ValidarFechas())
                 return ResultadoOperacion.Error("La fecha desde no puede ser posterior a la fecha hasta.");
             return null;
@@ -17,7 +17,7 @@ namespace SGCP.BLL
 
         public ResultadoOperacion ConsultarSesiones(FiltroAuditoria_BE filtro)
         {
-            ResultadoOperacion error = Validar(filtro);
+            ResultadoOperacion error = Validar(filtro, "AUD_SESIONES");
             if (error != null)
                 return error;
             using (SGCPDbContext context = new SGCPDbContext())
@@ -57,7 +57,7 @@ namespace SGCP.BLL
 
         public ResultadoOperacion ConsultarProductos(FiltroAuditoria_BE filtro)
         {
-            ResultadoOperacion error = Validar(filtro);
+            ResultadoOperacion error = Validar(filtro, "AUD_PRODUCTOS");
             if (error != null)
                 return error;
             using (SGCPDbContext context = new SGCPDbContext())
@@ -71,7 +71,7 @@ namespace SGCP.BLL
 
         public ResultadoOperacion ConsultarPagos(FiltroAuditoria_BE filtro)
         {
-            ResultadoOperacion error = Validar(filtro);
+            ResultadoOperacion error = Validar(filtro, "AUD_PAGOS");
             if (error != null)
                 return error;
             using (SGCPDbContext context = new SGCPDbContext())

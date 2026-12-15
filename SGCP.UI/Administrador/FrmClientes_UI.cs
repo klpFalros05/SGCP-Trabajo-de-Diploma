@@ -11,7 +11,7 @@ namespace SGCP.UI
 
         private TextBox txtBuscar, txtNombre, txtApellido, txtTelefono, txtCorreo;
         private Label lblEstado, lblAlta;
-        private Button btnGuardar;
+        private Button btnGuardar, btnBaja, btnReactivar;
         private DataGridView dgvClientes;
 
         public FrmClientes_UI()
@@ -39,17 +39,32 @@ namespace SGCP.UI
             lblEstado = Controles_UI.Etiqueta(grpDatos, "-", 160, 173);
             Controles_UI.Etiqueta(grpDatos, "Cliente desde", 15, 198);
             lblAlta = Controles_UI.Etiqueta(grpDatos, "-", 160, 198);
-            Label lblAyuda = Controles_UI.Etiqueta(grpDatos, "El correo es el usuario con el que ingresa el cliente. El estado y la clave se manejan desde Usuarios.", 15, 235);
+            Label lblAyuda = Controles_UI.Etiqueta(grpDatos, "El correo es el usuario con el que ingresa el cliente. Al agregar un cliente se genera una clave temporal que deberá cambiar al ingresar.", 15, 235);
             lblAyuda.MaximumSize = new Size(400, 0);
             Controles_UI.LetraNormal(grpDatos);
             lblAyuda.ForeColor = Color.Gray;
 
+            Button btnNuevo = Controles_UI.Boton(this, "Nuevo", 710, 365, 110);
             btnGuardar = Controles_UI.Boton(this, "Guardar", 950, 365, 110, Controles_UI.ColorPrimario);
             Button btnCancelar = Controles_UI.Boton(this, "Cancelar", 830, 365, 110);
+            btnBaja = Controles_UI.Boton(this, "Dar de baja", 830, 405, 110, Controles_UI.ColorPeligro);
+            btnReactivar = Controles_UI.Boton(this, "Reactivar", 950, 405, 110, Controles_UI.ColorExito);
+            // Permisos granulares: cada botón pide su propia acción
+            Controles_UI.RequierePermiso(btnNuevo, "CLI_AGREGAR");
+            Controles_UI.RequierePermiso(btnGuardar, "CLI_AGREGAR", "CLI_MODIFICAR");
+            Controles_UI.RequierePermiso(btnBaja, "CLI_BAJA");
+            Controles_UI.RequierePermiso(btnReactivar, "CLI_BAJA");
 
             btnBuscar.Click += (s, e) => Cargar();
             btnGuardar.Click += BtnGuardar_Click;
             btnCancelar.Click += (s, e) => Limpiar();
+            btnNuevo.Click += (s, e) =>
+            {
+                Limpiar();
+                txtNombre.Focus();
+            };
+            btnBaja.Click += (s, e) => CambiarEstado(false);
+            btnReactivar.Click += (s, e) => CambiarEstado(true);
             dgvClientes.SelectionChanged += (s, e) => MostrarSeleccionado();
             Load += (s, e) =>
             {
@@ -83,10 +98,12 @@ namespace SGCP.UI
             txtCorreo.Text = seleccionado.Usuario.Correo;
             lblEstado.Text = seleccionado.Usuario.EstadoUsuario.Nombre;
             lblAlta.Text = seleccionado.Usuario.FechaAlta.ToString("dd/MM/yyyy");
-            btnGuardar.Enabled = true;
+            bool activo = seleccionado.Usuario.EstadoUsuario.Nombre == "Activo";
+            btnBaja.Enabled = activo;
+            btnReactivar.Enabled = !activo;
         }
 
-        // Los clientes se dan de alta solos al registrarse, por eso aquí solo se modifican
+        // Sin cliente seleccionado, Guardar da de alta un cliente nuevo
         private void Limpiar()
         {
             seleccionado = null;
@@ -96,15 +113,32 @@ namespace SGCP.UI
             txtCorreo.Clear();
             lblEstado.Text = "-";
             lblAlta.Text = "-";
-            btnGuardar.Enabled = false;
+            btnBaja.Enabled = false;
+            btnReactivar.Enabled = false;
             dgvClientes.ClearSelection();
         }
 
         private void BtnGuardar_Click(object sender, EventArgs e)
         {
+            ResultadoOperacion resultado = seleccionado == null
+                ? ctrlCliente.Agregar(txtNombre.Text, txtApellido.Text, txtTelefono.Text, txtCorreo.Text)
+                : ctrlCliente.Modificar(seleccionado.Id, txtNombre.Text, txtApellido.Text, txtTelefono.Text, txtCorreo.Text);
+            Controles_UI.MostrarResultado(resultado);
+            if (resultado.Exitoso)
+            {
+                Cargar();
+                Limpiar();
+            }
+        }
+
+        private void CambiarEstado(bool activar)
+        {
             if (seleccionado == null)
                 return;
-            ResultadoOperacion resultado = ctrlCliente.Modificar(seleccionado.Id, txtNombre.Text, txtApellido.Text, txtTelefono.Text, txtCorreo.Text);
+            string accion = activar ? "reactivar" : "dar de baja";
+            if (!Controles_UI.Confirmar("¿Desea " + accion + " al cliente " + seleccionado.Nombre + " " + seleccionado.Apellido + "?"))
+                return;
+            ResultadoOperacion resultado = ctrlCliente.CambiarEstado(seleccionado.Id, activar);
             Controles_UI.MostrarResultado(resultado);
             if (resultado.Exitoso)
             {

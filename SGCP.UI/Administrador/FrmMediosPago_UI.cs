@@ -34,6 +34,11 @@ namespace SGCP.UI
             Button btnGuardar = Controles_UI.Boton(this, "Guardar", 612, 230, 100, Controles_UI.ColorPrimario);
             btnDeshabilitar = Controles_UI.Boton(this, "Deshabilitar", 719, 230, 115, Controles_UI.ColorPeligro);
             btnHabilitar = Controles_UI.Boton(this, "Habilitar", 841, 230, 115, Controles_UI.ColorExito);
+            // Permisos granulares: cada botón pide su propia acción
+            Controles_UI.RequierePermiso(btnNuevo, "MPA_AGREGAR");
+            Controles_UI.RequierePermiso(btnGuardar, "MPA_AGREGAR", "MPA_MODIFICAR");
+            Controles_UI.RequierePermiso(btnDeshabilitar, "MPA_BAJA");
+            Controles_UI.RequierePermiso(btnHabilitar, "MPA_BAJA");
 
             btnNuevo.Click += (s, e) => Limpiar();
             btnGuardar.Click += BtnGuardar_Click;

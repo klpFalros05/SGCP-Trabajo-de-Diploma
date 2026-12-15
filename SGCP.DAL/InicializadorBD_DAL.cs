@@ -36,16 +36,57 @@ namespace SGCP.DAL
             }
         }
 
-        // Si la base se creó antes de agregar la gestión de clientes, se agrega la acción
-        // al grupo "Ventas y reportes" para no tener que recrear la base y perder los datos
+        // Permisos granulares: cada acción "gestionar" de las versiones anteriores se reemplaza
+        // por acciones separadas (consultar, agregar, modificar, dar de baja)
+        private static readonly Dictionary<string, string[,]> Reemplazos = new Dictionary<string, string[,]>
+        {
+            { "PRO_GESTIONAR", new string[,] { { "PRO_CONSULTAR", "Consultar productos" }, { "PRO_AGREGAR", "Agregar productos" }, { "PRO_MODIFICAR", "Modificar productos" }, { "PRO_BAJA", "Dar de baja y reactivar productos" } } },
+            { "CTG_GESTIONAR", new string[,] { { "CTG_CONSULTAR", "Consultar categorías" }, { "CTG_AGREGAR", "Agregar categorías" }, { "CTG_MODIFICAR", "Modificar categorías" }, { "CTG_ELIMINAR", "Eliminar categorías" } } },
+            { "MPA_GESTIONAR", new string[,] { { "MPA_CONSULTAR", "Consultar medios de pago" }, { "MPA_AGREGAR", "Agregar medios de pago" }, { "MPA_MODIFICAR", "Modificar medios de pago" }, { "MPA_BAJA", "Deshabilitar y habilitar medios de pago" } } },
+            { "CLI_GESTIONAR", new string[,] { { "CLI_CONSULTAR", "Consultar clientes" }, { "CLI_AGREGAR", "Agregar clientes" }, { "CLI_MODIFICAR", "Modificar clientes" }, { "CLI_BAJA", "Dar de baja y reactivar clientes" } } },
+            { "PRV_GESTIONAR", new string[,] { { "PRV_CONSULTAR", "Consultar proveedores" }, { "PRV_AGREGAR", "Agregar proveedores" }, { "PRV_MODIFICAR", "Modificar proveedores" }, { "PRV_BAJA", "Dar de baja y reactivar proveedores" } } },
+            { "SEG_USUARIOS", new string[,] { { "USU_CONSULTAR", "Consultar usuarios" }, { "USU_AGREGAR", "Agregar usuarios" }, { "USU_MODIFICAR", "Modificar usuarios" }, { "USU_BAJA", "Dar de baja usuarios" }, { "USU_RESETEAR_CLAVE", "Resetear la clave de usuarios" } } },
+            { "SEG_GRUPOS", new string[,] { { "GRU_CONSULTAR", "Consultar grupos y permisos" }, { "GRU_AGREGAR", "Agregar grupos" }, { "GRU_MODIFICAR", "Modificar grupos" }, { "GRU_ELIMINAR", "Eliminar grupos" } } },
+            { "AUD_CONSULTAR", new string[,] { { "AUD_SESIONES", "Consultar auditoría de sesiones" }, { "AUD_PRODUCTOS", "Consultar auditoría de productos" }, { "AUD_PAGOS", "Consultar auditoría de pagos" } } },
+            { "BKP_GESTIONAR", new string[,] { { "BKP_REALIZAR", "Realizar resguardos" } } },
+            { "CAR_GESTIONAR", new string[,] { { "CAR_AGREGAR", "Agregar productos al carrito" }, { "CAR_MODIFICAR", "Modificar cantidades del carrito" }, { "CAR_QUITAR", "Quitar productos y vaciar el carrito" }, { "COM_CONFIRMAR", "Confirmar compras" } } }
+        };
+
+        // Actualiza una base creada con una versión anterior sin recrearla ni perder datos:
+        // los grupos que tenían la acción vieja reciben las acciones nuevas que la reemplazan
         private static void AgregarAccionesNuevas(SGCPDbContext context)
         {
-            if (context.Acciones.Any(a => a.Codigo == "CLI_GESTIONAR"))
-                return;
-            Grupo_BE ventas = context.Grupos.Include(g => g.Acciones).FirstOrDefault(g => g.Nombre == "Ventas y reportes");
-            if (ventas == null)
-                return;
-            ventas.Agregar(new Accion_BE { Codigo = "CLI_GESTIONAR", Nombre = "Gestionar clientes" });
+            List<Grupo_BE> grupos = context.Grupos.Include(g => g.Acciones).ToList();
+            Grupo_BE ventas = grupos.FirstOrDefault(g => g.Nombre == "Ventas y reportes");
+            // Bases anteriores a la gestión de clientes: se agregan las acciones de clientes
+            if (ventas != null && !context.Acciones.Any(a => a.Codigo == "CLI_GESTIONAR" || a.Codigo == "CLI_CONSULTAR"))
+            {
+                string[,] clientes = Reemplazos["CLI_GESTIONAR"];
+                for (int i = 0; i < clientes.GetLength(0); i++)
+                    ventas.Agregar(new Accion_BE { Codigo = clientes[i, 0], Nombre = clientes[i, 1] });
+            }
+
+            foreach (KeyValuePair<string, string[,]> reemplazo in Reemplazos)
+            {
+                Accion_BE vieja = context.Acciones.FirstOrDefault(a => a.Codigo == reemplazo.Key);
+                if (vieja == null)
+                    continue;
+                List<Accion_BE> nuevas = new List<Accion_BE>();
+                for (int i = 0; i < reemplazo.Value.GetLength(0); i++)
+                {
+                    string codigo = reemplazo.Value[i, 0];
+                    Accion_BE nueva = context.Acciones.FirstOrDefault(a => a.Codigo == codigo)
+                        ?? new Accion_BE { Codigo = codigo, Nombre = reemplazo.Value[i, 1] };
+                    nuevas.Add(nueva);
+                }
+                foreach (Grupo_BE grupo in grupos.Where(g => g.Acciones.Contains(vieja)))
+                {
+                    grupo.Quitar(vieja);
+                    foreach (Accion_BE nueva in nuevas)
+                        grupo.Agregar(nueva);
+                }
+                context.Acciones.Remove(vieja);
+            }
             context.SaveChanges();
         }
 
@@ -70,25 +111,40 @@ namespace SGCP.DAL
 
             Grupo_BE ventas = NuevoGrupo("Ventas y reportes", "Productos, categorías, medios de pago, ventas y reportes", new string[,]
             {
-                { "PRO_GESTIONAR", "Gestionar productos" }, { "CTG_GESTIONAR", "Gestionar categorías" },
-                { "MPA_GESTIONAR", "Gestionar medios de pago" }, { "VEN_CONSULTAR", "Consultar ventas" },
-                { "CLI_GESTIONAR", "Gestionar clientes" },
+                { "PRO_CONSULTAR", "Consultar productos" }, { "PRO_AGREGAR", "Agregar productos" },
+                { "PRO_MODIFICAR", "Modificar productos" }, { "PRO_BAJA", "Dar de baja y reactivar productos" },
+                { "CTG_CONSULTAR", "Consultar categorías" }, { "CTG_AGREGAR", "Agregar categorías" },
+                { "CTG_MODIFICAR", "Modificar categorías" }, { "CTG_ELIMINAR", "Eliminar categorías" },
+                { "MPA_CONSULTAR", "Consultar medios de pago" }, { "MPA_AGREGAR", "Agregar medios de pago" },
+                { "MPA_MODIFICAR", "Modificar medios de pago" }, { "MPA_BAJA", "Deshabilitar y habilitar medios de pago" },
+                { "CLI_CONSULTAR", "Consultar clientes" }, { "CLI_AGREGAR", "Agregar clientes" },
+                { "CLI_MODIFICAR", "Modificar clientes" }, { "CLI_BAJA", "Dar de baja y reactivar clientes" },
+                { "VEN_CONSULTAR", "Consultar ventas" },
                 { "REP_GENERAR", "Generar reportes básicos" }, { "REP_AVANZADOS", "Generar reportes avanzados" }
             });
             Grupo_BE abastecimiento = NuevoGrupo("Abastecimiento", "Proveedores, órdenes de compra, recepciones y stock", new string[,]
             {
-                { "PRV_GESTIONAR", "Gestionar proveedores" }, { "ORC_REGISTRAR", "Registrar órdenes de compra" },
+                { "PRV_CONSULTAR", "Consultar proveedores" }, { "PRV_AGREGAR", "Agregar proveedores" },
+                { "PRV_MODIFICAR", "Modificar proveedores" }, { "PRV_BAJA", "Dar de baja y reactivar proveedores" },
+                { "ORC_REGISTRAR", "Registrar órdenes de compra" },
                 { "ORC_CONSULTAR", "Consultar órdenes de compra" }, { "ORC_CERRAR", "Cerrar órdenes de compra" },
                 { "REC_REGISTRAR", "Registrar recepción de mercadería" }, { "MOV_CONSULTAR", "Consultar movimientos de stock" }
             });
             Grupo_BE seguridad = NuevoGrupo("Seguridad", "Usuarios, grupos, auditoría y resguardos", new string[,]
             {
-                { "SEG_USUARIOS", "Gestionar usuarios" }, { "SEG_GRUPOS", "Gestionar grupos y permisos" },
-                { "AUD_CONSULTAR", "Consultar auditoría" }, { "BKP_GESTIONAR", "Realizar resguardos" }
+                { "USU_CONSULTAR", "Consultar usuarios" }, { "USU_AGREGAR", "Agregar usuarios" },
+                { "USU_MODIFICAR", "Modificar usuarios" }, { "USU_BAJA", "Dar de baja usuarios" },
+                { "USU_RESETEAR_CLAVE", "Resetear la clave de usuarios" },
+                { "GRU_CONSULTAR", "Consultar grupos y permisos" }, { "GRU_AGREGAR", "Agregar grupos" },
+                { "GRU_MODIFICAR", "Modificar grupos" }, { "GRU_ELIMINAR", "Eliminar grupos" },
+                { "AUD_SESIONES", "Consultar auditoría de sesiones" }, { "AUD_PRODUCTOS", "Consultar auditoría de productos" },
+                { "AUD_PAGOS", "Consultar auditoría de pagos" }, { "BKP_REALIZAR", "Realizar resguardos" }
             });
             Grupo_BE comprador = NuevoGrupo("Comprador", "Clientes de la perfumería", new string[,]
             {
-                { "CAT_CONSULTAR", "Consultar catálogo" }, { "CAR_GESTIONAR", "Gestionar carrito y confirmar compras" },
+                { "CAT_CONSULTAR", "Consultar catálogo" }, { "CAR_AGREGAR", "Agregar productos al carrito" },
+                { "CAR_MODIFICAR", "Modificar cantidades del carrito" }, { "CAR_QUITAR", "Quitar productos y vaciar el carrito" },
+                { "COM_CONFIRMAR", "Confirmar compras" },
                 { "COM_CONSULTAR", "Consultar mis compras" }, { "PAG_REGISTRAR", "Registrar pagos" },
                 { "CTA_CONSULTAR", "Consultar cuenta corriente" }
             });

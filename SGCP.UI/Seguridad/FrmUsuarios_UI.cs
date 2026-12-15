@@ -52,6 +52,11 @@ namespace SGCP.UI
             Button btnGuardar = Controles_UI.Boton(this, "Guardar", 722, 590, 100, Controles_UI.ColorPrimario);
             btnResetear = Controles_UI.Boton(this, "Resetear clave", 829, 590, 115);
             btnEliminar = Controles_UI.Boton(this, "Dar de baja", 951, 590, 109, Controles_UI.ColorPeligro);
+            // Permisos granulares: cada botón pide su propia acción
+            Controles_UI.RequierePermiso(btnNuevo, "USU_AGREGAR");
+            Controles_UI.RequierePermiso(btnGuardar, "USU_AGREGAR", "USU_MODIFICAR");
+            Controles_UI.RequierePermiso(btnResetear, "USU_RESETEAR_CLAVE");
+            Controles_UI.RequierePermiso(btnEliminar, "USU_BAJA");
 
             btnBuscar.Click += (s, e) => CargarUsuarios();
             txtBuscar.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) CargarUsuarios(); };

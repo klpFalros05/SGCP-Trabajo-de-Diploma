@@ -22,10 +22,10 @@ namespace SGCP.BLL
             return ClienteActual() == null;
         }
 
-        // El visitante puede usar el carrito; un usuario con sesión necesita el permiso
-        private bool PuedeUsarCarrito()
+        // El visitante puede usar el carrito; un usuario con sesión necesita la acción de cada operación
+        private bool PuedeUsarCarrito(string accion)
         {
-            return EsVisitante() || SesionActual_BLL.ObtenerInstancia().TienePermiso("CAR_GESTIONAR");
+            return EsVisitante() || SesionActual_BLL.ObtenerInstancia().TienePermiso(accion);
         }
 
         public Carrito_BE ObtenerCarrito()
@@ -43,7 +43,7 @@ namespace SGCP.BLL
 
         public ResultadoOperacion AgregarProducto(int idProducto, int cantidad)
         {
-            if (!PuedeUsarCarrito())
+            if (!PuedeUsarCarrito("CAR_AGREGAR"))
                 return ResultadoOperacion.Error("No tiene permiso para usar el carrito.");
             if (cantidad <= 0)
                 return ResultadoOperacion.Error("La cantidad debe ser mayor a cero.");
@@ -70,7 +70,7 @@ namespace SGCP.BLL
 
         public ResultadoOperacion ModificarCantidad(int idProducto, int cantidad)
         {
-            if (!PuedeUsarCarrito())
+            if (!PuedeUsarCarrito("CAR_MODIFICAR"))
                 return ResultadoOperacion.Error("No tiene permiso para usar el carrito.");
             if (cantidad <= 0)
                 return ResultadoOperacion.Error("La cantidad debe ser mayor a cero.");
@@ -94,7 +94,7 @@ namespace SGCP.BLL
 
         public ResultadoOperacion QuitarItem(int idProducto)
         {
-            if (!PuedeUsarCarrito())
+            if (!PuedeUsarCarrito("CAR_QUITAR"))
                 return ResultadoOperacion.Error("No tiene permiso para usar el carrito.");
             if (EsVisitante())
             {
@@ -121,7 +121,7 @@ namespace SGCP.BLL
 
         public ResultadoOperacion Vaciar()
         {
-            if (!PuedeUsarCarrito())
+            if (!PuedeUsarCarrito("CAR_QUITAR"))
                 return ResultadoOperacion.Error("No tiene permiso para usar el carrito.");
             if (EsVisitante())
             {
@@ -170,8 +170,8 @@ namespace SGCP.BLL
         {
             if (EsVisitante())
                 return ResultadoOperacion.Error("Para confirmar la compra debe iniciar sesión o registrarse.", RequiereLogin);
-            if (!SesionActual_BLL.ObtenerInstancia().TienePermiso("CAR_GESTIONAR"))
-                return ResultadoOperacion.Error("Debe iniciar sesión como comprador.");
+            if (!SesionActual_BLL.ObtenerInstancia().TienePermiso("COM_CONFIRMAR"))
+                return ResultadoOperacion.Error("No tiene permiso para confirmar compras.");
 
             using (SGCPDbContext context = new SGCPDbContext())
             {
